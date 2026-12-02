@@ -20,6 +20,8 @@ import {
   ArrowRight
 } from "lucide-react";
 import { getStoredWeeklyMenu } from "../services/mockData";
+import { menuApi } from "../services/api";
+import { normalizeWeeklyMenuResponse } from "../utils/menuNormalizer";
 
 const daysList = [
   { dayId: "mon", label: "Mon", full: "Monday" },
@@ -47,14 +49,29 @@ export default function WeeklyMenu() {
   const [copied, setCopied] = useState(false);
 
   useEffect(() => {
-    const data = getStoredWeeklyMenu();
-    setWeeklyMenu(data);
-
     // Auto select today's day of week
     const dayIndex = new Date().getDay(); // 0 is Sunday
     const dayMap = ["sun", "mon", "tue", "wed", "thu", "fri", "sat"];
     const todayId = dayMap[dayIndex] || "mon";
     setSelectedDayId(todayId);
+
+    const fetchWeekly = async () => {
+      try {
+        const res = await menuApi.list();
+        if (res?.data) {
+          const normalized = normalizeWeeklyMenuResponse(res.data);
+          if (normalized.length > 0) {
+            setWeeklyMenu(normalized);
+            return;
+          }
+        }
+      } catch (err) {
+        // fallback to default local menu if server unavailable
+      }
+      setWeeklyMenu(getStoredWeeklyMenu());
+    };
+
+    fetchWeekly();
   }, []);
 
   const activeDayData = weeklyMenu.find((d) => d.dayId === selectedDayId) || weeklyMenu[0];

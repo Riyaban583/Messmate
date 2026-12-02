@@ -4,7 +4,7 @@ const baseURL =
   import.meta.env.VITE_API_BASE_URL ||
   (import.meta.env.MODE === "production"
     ? "https://messmate-1-b4ra.onrender.com/api"
-    : "http://localhost:5000/api");
+    : "/api");
 
 const api = axios.create({
   baseURL,
@@ -44,6 +44,7 @@ export const menuApi = {
 export const feedbackApi = {
   submit: (payload) => api.post("/feedback", payload),
   mine: () => api.get("/feedback/my"),
+  list: () => api.get("/feedback/public"),
   adminList: (params) => api.get("/admin/feedback", { params }),
   adminAnalytics: () => api.get("/admin/feedback/analytics"),
 };

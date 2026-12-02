@@ -8,5 +8,6 @@ const router = express.Router();
 router.get("/today", getTodayMenu);
 router.get("/", getWeeklyMenu);
 router.put("/", protect, restrictTo("admin"), updateMenu);
+router.put("/:id", protect, restrictTo("admin"), updateMenu);
 
 export default router;

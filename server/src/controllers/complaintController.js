@@ -155,13 +155,18 @@ export const submitComplaint = async (req, res) => {
 
 export const getMyComplaints = async (req, res) => {
   const userId = req.user ? (req.user.id || req.user._id) : "user-student-1";
+  const userEmail = req.user?.email;
 
   if (isSupabaseConfigured() && supabase) {
-    const { data, error } = await supabase
-      .from("complaints")
-      .select("*")
-      .eq("user_id", userId)
-      .order("created_at", { ascending: false });
+    let query = supabase.from("complaints").select("*").order("created_at", { ascending: false });
+
+    if (userId && userEmail) {
+      query = query.or(`user_id.eq.${userId},student_email.eq.${userEmail}`);
+    } else if (userId) {
+      query = query.eq("user_id", userId);
+    }
+
+    const { data, error } = await query;
 
     if (!error && data) {
       return res.status(200).json({
@@ -207,7 +212,7 @@ export const updateComplaintStatus = async (req, res) => {
   const { status, adminResponse } = req.body;
 
   if (isSupabaseConfigured() && supabase) {
-    const updatePayload = { updated_at: new Date().toISOString() };
+    const updatePayload = {};
     if (status) updatePayload.status = status;
     if (adminResponse !== undefined) updatePayload.admin_response = adminResponse;
     if (status === "Resolved") updatePayload.resolved_at = new Date().toISOString();
@@ -219,7 +224,9 @@ export const updateComplaintStatus = async (req, res) => {
       .select()
       .maybeSingle();
 
-    if (!error && updated) {
+    if (error) {
+      console.error("[Supabase] Failed to update complaint:", error.message);
+    } else if (updated) {
       return res.status(200).json({
         success: true,
         message: "Complaint ticket updated successfully in Supabase.",

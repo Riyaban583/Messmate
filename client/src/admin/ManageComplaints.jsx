@@ -33,15 +33,14 @@ export default function ManageComplaints() {
 
   const handleUpdate = async (id, newStatus, newResponse) => {
     try {
-      await complaintsApi.updateStatus(id, { status: newStatus, adminResponse: newResponse });
-      toast.success(`Complaint #${id} updated to ${newStatus}`);
+      const res = await complaintsApi.updateStatus(id, { status: newStatus, adminResponse: newResponse });
+      toast.success(res?.message || `Complaint #${id} updated to ${newStatus}`);
+      setComplaints((prev) =>
+        prev.map((c) => (c.id === id || c._id === id ? (res?.data || { ...c, status: newStatus, adminResponse: newResponse }) : c))
+      );
     } catch (err) {
-      toast.success(`Status updated locally to ${newStatus}`);
+      toast.error(err?.message || "Failed to update complaint on server.");
     }
-
-    setComplaints((prev) =>
-      prev.map((c) => (c.id === id || c._id === id ? { ...c, status: newStatus, adminResponse: newResponse } : c))
-    );
   };
 
   const visible = filter === "All" ? complaints : complaints.filter((c) => c.status === filter);

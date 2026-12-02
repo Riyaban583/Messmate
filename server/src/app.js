@@ -25,22 +25,33 @@ app.use(
 );
 
 // CORS configuration
-const allowedOrigins = (
-  process.env.CLIENT_URL ||
-  "http://localhost:5173,http://localhost:3000,http://127.0.0.1:5173"
-)
+const envOrigins = (process.env.CLIENT_URL || "")
   .split(",")
   .map((origin) => origin.trim())
   .filter(Boolean);
+
+const defaultAllowedOrigins = [
+  "http://localhost:5173",
+  "http://127.0.0.1:5173",
+  "http://localhost:3000",
+  "http://127.0.0.1:3000",
+  "https://client-one-pi-80.vercel.app",
+];
+
+const allowedOrigins = new Set([...defaultAllowedOrigins, ...envOrigins]);
+
+const isLocalhostOrigin = (origin) =>
+  /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/i.test(origin);
+
 app.use(
   cors({
     origin: (origin, callback) => {
-      if (!origin || allowedOrigins.includes(origin)) {
+      if (!origin || allowedOrigins.has(origin) || isLocalhostOrigin(origin)) {
         callback(null, true);
         return;
       }
 
-      callback(new Error("Origin is not allowed by CORS"));
+      callback(new Error(`Origin ${origin} is not allowed by CORS`));
     },
     credentials: true,
   })
@@ -72,6 +83,7 @@ app.use("/api/feedback", feedbackRoutes);
 app.use("/api/complaints", complaintRoutes);
 app.use("/api/suggestions", suggestionRoutes);
 app.use("/api/admin/analytics", analyticsRoutes);
+app.use("/api/admin/feedback", feedbackRoutes);
 app.use("/api/admin/complaints", complaintRoutes);
 app.use("/api/admin/suggestions", suggestionRoutes);
 

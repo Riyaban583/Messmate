@@ -290,3 +290,32 @@ export const updateSuggestionStatus = async (req, res) => {
     data: item,
   });
 };
+
+export const deleteSuggestion = async (req, res) => {
+  const { id } = req.params;
+
+  if (isSupabaseConfigured() && supabase) {
+    const { error } = await supabase.from("suggestions").delete().eq("id", id);
+
+    if (error) {
+      console.error("[Supabase] Failed to delete suggestion:", error.message);
+      return res.status(500).json({ success: false, message: error.message });
+    }
+
+    return res.status(200).json({
+      success: true,
+      message: "Suggestion deleted from Supabase.",
+    });
+  }
+
+  const idx = suggestionStore.findIndex((s) => s.id === id);
+  if (idx === -1) {
+    return res.status(404).json({ success: false, message: "Suggestion not found." });
+  }
+
+  suggestionStore.splice(idx, 1);
+  return res.status(200).json({
+    success: true,
+    message: "Suggestion deleted.",
+  });
+};

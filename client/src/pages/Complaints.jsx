@@ -58,23 +58,16 @@ export default function Complaints() {
       const res = await complaintsApi.submit(form);
       if (res?.data) {
         setComplaints((prev) => [res.data, ...prev]);
-        toast.success("Complaint ticket submitted successfully!");
+        toast.success(res.message || "Complaint ticket submitted successfully!");
+        setForm({ title: "", category: categories[0], meal: meals[1], description: "", priority: "Medium", isAnonymous: false });
+        setShowForm(false);
       }
     } catch (err) {
-      const newComplaint = {
-        id: `cmp-${Date.now()}`,
-        ...form,
-        status: "Pending",
-        adminResponse: "",
-        createdAt: new Date().toISOString().slice(0, 10),
-      };
-      setComplaints((prev) => [newComplaint, ...prev]);
-      localStorage.setItem("messmate_complaints", JSON.stringify([newComplaint, ...complaints]));
-      toast.success("Complaint ticket created locally!");
+      const msg = err?.message || "Failed to submit complaint to server. Please check backend connection.";
+      setError(msg);
+      toast.error(msg);
     } finally {
       setSubmitting(false);
-      setForm({ title: "", category: categories[0], meal: meals[1], description: "", priority: "Medium", isAnonymous: false });
-      setShowForm(false);
     }
   };
 

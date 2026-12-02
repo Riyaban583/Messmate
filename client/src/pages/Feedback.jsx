@@ -15,11 +15,10 @@ import { useAuth } from "../hooks/useAuth";
 import { useToast } from "../context/ToastContext";
 import { 
   getStoredWeeklyMenu, 
-  saveWeeklyMenu, 
   getStoredFeedbacks, 
-  saveFeedbacks 
 } from "../services/mockData";
 import { feedbackApi, menuApi } from "../services/api";
+import { normalizeWeeklyMenuResponse } from "../utils/menuNormalizer";
 
 const aspectTags = [
   "😋 Delicious",
@@ -59,16 +58,27 @@ export default function Feedback() {
   useEffect(() => {
     const fetchData = async () => {
       try {
-        const res = await feedbackApi.mine();
-        if (res?.data) {
-          setFeedbacks(res.data);
+        const [fbRes, menuRes] = await Promise.allSettled([
+          feedbackApi.list(),
+          menuApi.list(),
+        ]);
+
+        if (fbRes.status === "fulfilled" && fbRes.value?.data) {
+          setFeedbacks(fbRes.value.data);
         } else {
           setFeedbacks(getStoredFeedbacks());
         }
+
+        if (menuRes.status === "fulfilled" && menuRes.value?.data) {
+          const normalized = normalizeWeeklyMenuResponse(menuRes.value.data);
+          setWeeklyMenu(normalized.length > 0 ? normalized : getStoredWeeklyMenu());
+        } else {
+          setWeeklyMenu(getStoredWeeklyMenu());
+        }
       } catch (err) {
         setFeedbacks(getStoredFeedbacks());
+        setWeeklyMenu(getStoredWeeklyMenu());
       }
-      setWeeklyMenu(getStoredWeeklyMenu());
     };
 
     fetchData();
@@ -109,34 +119,19 @@ export default function Feedback() {
     };
 
     try {
-      await feedbackApi.submit(payload);
-      toast.success(`Feedback for ${selectedDish.name} saved!`);
+      const res = await feedbackApi.submit(payload);
+      if (res?.data) {
+        setFeedbacks((prev) => [res.data, ...prev]);
+      }
+      toast.success(res?.message || `Feedback for ${selectedDish.name} saved!`);
+      setSubmittedDishIds((prev) => [...prev, selectedDish.id]);
+      setSelectedDish(null);
+      setRatingScore(5);
+      setSelectedTags([]);
+      setCommentText("");
     } catch (err) {
-      // Local fallback
-      const newFeedback = {
-        id: `fb-${Date.now()}`,
-        userName: user?.name || "Student",
-        userRole: user?.role === "admin" ? "Staff / Admin" : "Student",
-        dishId: selectedDish.id,
-        dishName: selectedDish.name,
-        rating: ratingScore,
-        tags: selectedTags,
-        comment: commentText.trim() || "Rated dish.",
-        date: new Date().toISOString().slice(0, 10),
-        mealType: selectedDish.mealType || "Lunch",
-      };
-
-      const updatedFeedbacks = [newFeedback, ...feedbacks];
-      setFeedbacks(updatedFeedbacks);
-      saveFeedbacks(updatedFeedbacks);
-      toast.success(`Feedback for ${selectedDish.name} recorded!`);
+      toast.error(err?.message || `Failed to save feedback for ${selectedDish.name}.`);
     }
-
-    setSubmittedDishIds((prev) => [...prev, selectedDish.id]);
-    setSelectedDish(null);
-    setRatingScore(5);
-    setSelectedTags([]);
-    setCommentText("");
   };
 
   const handleMealSubmit = async (e) => {
@@ -144,35 +139,22 @@ export default function Feedback() {
     if (!mealRating) return;
 
     try {
-      await feedbackApi.submit({
+      const res = await feedbackApi.submit({
         foodName: `Overall ${selectedMealType} Service`,
         mealType: selectedMealType,
         rating: mealRating,
         comment: mealComment.trim(),
       });
-      toast.success(`Overall ${selectedMealType} review submitted!`);
+      if (res?.data) {
+        setFeedbacks((prev) => [res.data, ...prev]);
+      }
+      toast.success(res?.message || `Overall ${selectedMealType} review submitted!`);
+      setMealSubmitted(true);
+      setTimeout(() => setMealSubmitted(false), 3000);
+      setMealComment("");
     } catch (err) {
-      const mealFeedback = {
-        id: `meal-fb-${Date.now()}`,
-        userName: user?.name || "Student",
-        userRole: "Student",
-        dishName: `Overall ${selectedMealType} Service`,
-        rating: mealRating,
-        tags: ["Overall Experience"],
-        comment: mealComment.trim() || `Rated overall ${selectedMealType} service.`,
-        date: new Date().toISOString().slice(0, 10),
-        mealType: selectedMealType,
-      };
-
-      const updated = [mealFeedback, ...feedbacks];
-      setFeedbacks(updated);
-      saveFeedbacks(updated);
-      toast.success(`Overall ${selectedMealType} review saved!`);
+      toast.error(err?.message || `Failed to save overall ${selectedMealType} review.`);
     }
-
-    setMealSubmitted(true);
-    setTimeout(() => setMealSubmitted(false), 3000);
-    setMealComment("");
   };
 
   return (

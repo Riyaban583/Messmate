@@ -48,28 +48,10 @@ export default function Suggestions() {
           prev.map((item) => (item.id === id || item._id === id ? res.data : item))
         );
         toast.success(res.message || "Vote recorded!");
-        return;
       }
     } catch (err) {
-      // Local fallback upvote
+      toast.error(err?.message || "Failed to record vote. Make sure you are logged in and backend is running.");
     }
-
-    const currentUserId = user.id || user._id || "user-local";
-    setSuggestions((prev) =>
-      prev.map((s) => {
-        if (s.id === id || s._id === id) {
-          const upvotes = s.upvotes || [];
-          const hasVoted = upvotes.includes(currentUserId);
-          const newUpvotes = hasVoted
-            ? upvotes.filter((u) => u !== currentUserId)
-            : [...upvotes, currentUserId];
-          const newCount = hasVoted ? Math.max(0, (s.upvoteCount || s.votes || 0) - 1) : (s.upvoteCount || s.votes || 0) + 1;
-          return { ...s, upvotes: newUpvotes, upvoteCount: newCount, votes: newCount };
-        }
-        return s;
-      })
-    );
-    toast.success("Upvote updated!");
   };
 
   const submit = async (e) => {
@@ -85,30 +67,16 @@ export default function Suggestions() {
       const res = await suggestionsApi.submit(form);
       if (res?.data) {
         setSuggestions((prev) => [res.data, ...prev]);
-        toast.success("Food suggestion submitted for community voting!");
+        toast.success(res.message || "Food suggestion submitted for community voting!");
+        setForm({ title: "", category: categories[2], dietary: "Veg", description: "" });
+        setShowForm(false);
       }
     } catch (err) {
-      const newSuggestion = {
-        id: `sug-${Date.now()}`,
-        userId: user?.id || "user-1",
-        submittedBy: user?.name || "Student",
-        title: form.title.trim(),
-        description: form.description.trim(),
-        category: form.category,
-        dietary: form.dietary,
-        status: "Under Review",
-        upvotes: [user?.id || "user-1"],
-        upvoteCount: 1,
-        votes: 1,
-        adminComment: "",
-        createdAt: new Date().toISOString(),
-      };
-      setSuggestions((prev) => [newSuggestion, ...prev]);
-      toast.success("Food suggestion recorded!");
+      const msg = err?.message || "Failed to submit suggestion to server. Please check backend connection.";
+      setError(msg);
+      toast.error(msg);
     } finally {
       setSubmitting(false);
-      setForm({ title: "", category: categories[2], dietary: "Veg", description: "" });
-      setShowForm(false);
     }
   };
 

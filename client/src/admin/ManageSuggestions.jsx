@@ -30,25 +30,24 @@ export default function ManageSuggestions() {
 
   const handleUpdate = async (id, status, adminComment) => {
     try {
-      await suggestionsApi.adminUpdate(id, { status, adminComment });
-      toast.success(`Suggestion status updated to ${status}`);
+      const res = await suggestionsApi.adminUpdate(id, { status, adminComment });
+      toast.success(res?.message || `Suggestion status updated to ${status}`);
+      setSuggestions((prev) =>
+        prev.map((s) => (s.id === id || s._id === id ? (res?.data || { ...s, status, adminComment }) : s))
+      );
     } catch (err) {
-      toast.success(`Status updated locally to ${status}`);
+      toast.error(err?.message || "Failed to update suggestion on server.");
     }
-
-    setSuggestions((prev) =>
-      prev.map((s) => (s.id === id || s._id === id ? { ...s, status, adminComment } : s))
-    );
   };
 
   const handleRemove = async (id) => {
     try {
       await suggestionsApi.adminRemove(id);
       toast.success("Suggestion removed.");
+      setSuggestions((prev) => prev.filter((s) => s.id !== id && s._id !== id));
     } catch (err) {
-      toast.success("Suggestion removed.");
+      toast.error(err?.message || "Failed to remove suggestion on server.");
     }
-    setSuggestions((prev) => prev.filter((s) => s.id !== id && s._id !== id));
   };
 
   const sorted = [...suggestions].sort((a, b) => (b.upvoteCount ?? b.votes ?? 0) - (a.upvoteCount ?? a.votes ?? 0));

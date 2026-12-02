@@ -138,8 +138,24 @@ export const getWeeklyMenu = async (req, res) => {
   });
 };
 
+const normalizeMealsPayload = (meals) => {
+  if (!Array.isArray(meals)) return meals;
+
+  const normalized = {};
+  meals.forEach((meal) => {
+    if (meal?.mealType) {
+      normalized[meal.mealType] = {
+        time: meal.time || "",
+        items: Array.isArray(meal.items) ? meal.items : [],
+      };
+    }
+  });
+  return normalized;
+};
+
 export const updateMenu = async (req, res) => {
-  const { day, meals } = req.body;
+  const day = req.body.day || req.params.id;
+  const meals = normalizeMealsPayload(req.body.meals);
   if (!day) {
     return res.status(400).json({ success: false, message: "Day must be specified." });
   }
@@ -170,7 +186,9 @@ export const updateMenu = async (req, res) => {
       .select()
       .single();
 
-    if (!error && data) {
+    if (error) {
+      console.error("[Supabase] Failed to update menu:", error.message);
+    } else if (data) {
       // Also sync to local cache
       if (weeklyMenuData[day]) {
         weeklyMenuData[day].meals = updatedMeals;

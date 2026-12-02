@@ -39,29 +39,21 @@ export function AuthProvider({ children }) {
     initAuth();
   }, []);
 
-  const login = async ({ email, password, role = "student", name }) => {
+  const login = async ({ email, password, role = "student", name, authProvider }) => {
     try {
-      const res = await authApi.login({ email, password, role });
+      const res = await authApi.login({ email, password, role, name, authProvider });
       if (res?.success && res.token) {
         localStorage.setItem("messmate_token", res.token);
         localStorage.setItem("messmate_user", JSON.stringify(res.user));
         setUser(res.user);
         return res.user;
       }
+      throw new Error(res?.message || "Login failed.");
     } catch (err) {
-      // Fallback for offline local dev mode
-      const userName = name || email.split("@")[0] || (role === "admin" ? "Mess Admin" : "Student");
-      const mockUser = {
-        id: `user-${Date.now()}`,
-        name: userName,
-        email,
-        role,
-        createdAt: new Date().toISOString(),
-      };
-      localStorage.setItem("messmate_token", "mock-jwt-token-2026");
-      localStorage.setItem("messmate_user", JSON.stringify(mockUser));
-      setUser(mockUser);
-      return mockUser;
+      if (err?.status) {
+        throw err;
+      }
+      throw new Error("Cannot reach backend server. Make sure the server is running on port 5000.");
     }
   };
 
@@ -74,20 +66,12 @@ export function AuthProvider({ children }) {
         setUser(res.user);
         return res.user;
       }
+      throw new Error(res?.message || "Registration failed.");
     } catch (err) {
-      // Fallback mock user creation
-      const mockUser = {
-        id: `user-${Date.now()}`,
-        name,
-        email,
-        role,
-        roomNumber: roomNumber || "302",
-        createdAt: new Date().toISOString(),
-      };
-      localStorage.setItem("messmate_token", "mock-jwt-token-2026");
-      localStorage.setItem("messmate_user", JSON.stringify(mockUser));
-      setUser(mockUser);
-      return mockUser;
+      if (err?.status) {
+        throw err;
+      }
+      throw new Error("Cannot reach backend server. Make sure the server is running on port 5000.");
     }
   };
 

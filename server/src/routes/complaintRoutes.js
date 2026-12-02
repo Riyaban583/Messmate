@@ -7,7 +7,9 @@ const router = express.Router();
 
 router.post("/", protect, submitComplaint);
 router.get("/my", protect, getMyComplaints);
+router.get("/", protect, restrictTo("admin"), getAdminComplaints);
 router.get("/admin", protect, restrictTo("admin"), getAdminComplaints);
+router.put("/:id/status", protect, restrictTo("admin"), updateComplaintStatus);
 router.put("/admin/:id/status", protect, restrictTo("admin"), updateComplaintStatus);
 
 export default router;

@@ -16,7 +16,7 @@ import {
   ChevronRight
 } from "lucide-react";
 import Rating from "../components/Rating";
-import { getStoredWeeklyMenu, saveFeedbacks, getStoredFeedbacks } from "../services/mockData";
+import { getStoredWeeklyMenu } from "../services/mockData";
 import { feedbackApi, menuApi } from "../services/api";
 
 export default function Dashboard() {
@@ -88,23 +88,10 @@ export default function Dashboard() {
         comment: `Rated today's ${activeMealSlot} service ${rating} stars on Dashboard.`,
       });
       toast.success(`Rating of ${rating} stars saved!`);
+      setSubmitted(true);
     } catch (err) {
-      // Local fallback store
-      const newFeedback = {
-        id: `fb-dash-${Date.now()}`,
-        userName: user?.name || "Student",
-        userRole: "Student",
-        dishName: `Today's ${activeMealSlot.toUpperCase()} Meal`,
-        rating,
-        comment: `Rated today's ${activeMealSlot} service ${rating} stars.`,
-        date: new Date().toISOString().slice(0, 10),
-        mealType: activeMealSlot,
-      };
-      const currentList = getStoredFeedbacks();
-      saveFeedbacks([newFeedback, ...currentList]);
-      toast.success(`Rating of ${rating} stars saved locally!`);
+      toast.error(err?.message || "Failed to save rating to server.");
     }
-    setSubmitted(true);
   };
 
   return (

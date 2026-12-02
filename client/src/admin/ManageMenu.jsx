@@ -3,6 +3,7 @@ import { Plus, Trash2, CalendarDays, Check } from "lucide-react";
 import { getStoredWeeklyMenu, saveWeeklyMenu } from "../services/mockData";
 import { menuApi } from "../services/api";
 import { useToast } from "../context/ToastContext";
+import { normalizeWeeklyMenuResponse } from "../utils/menuNormalizer";
 
 const daysList = [
   { dayId: "mon", label: "Monday" },
@@ -32,7 +33,11 @@ export default function ManageMenu() {
       try {
         const res = await menuApi.list();
         if (res?.data) {
-          // normalize format if needed
+          const normalized = normalizeWeeklyMenuResponse(res.data);
+          if (normalized.length > 0) {
+            setWeeklyMenu(normalized);
+            return;
+          }
         }
       } catch (err) {
         // fallback
@@ -44,8 +49,15 @@ export default function ManageMenu() {
 
   const activeDayData = weeklyMenu.find((d) => d.dayId === selectedDayId) || weeklyMenu[0];
 
+  const syncDayMenuToServer = async (dayObj) => {
+    await menuApi.update(dayObj.day, {
+      day: dayObj.day,
+      meals: dayObj.meals,
+    });
+  };
+
   const addItem = async () => {
-    if (!newItem.name.trim()) return;
+    if (!newItem.name.trim() || !activeDayData) return;
 
     const itemToAdd = {
       id: `${selectedDayId}-${newItem.mealType.slice(0, 1)}${Date.now()}`,
@@ -58,51 +70,54 @@ export default function ManageMenu() {
       description: newItem.description.trim() || "Freshly prepared dish",
     };
 
-    const updatedMenu = weeklyMenu.map((dayObj) => {
-      if (dayObj.dayId === selectedDayId) {
-        return {
-          ...dayObj,
-          meals: dayObj.meals.map((m) =>
-            m.mealType === newItem.mealType
-              ? { ...m, items: [...m.items, itemToAdd] }
-              : m
-          ),
-        };
-      }
-      return dayObj;
-    });
+    const updatedDay = {
+      ...activeDayData,
+      meals: activeDayData.meals.map((m) =>
+        m.mealType === newItem.mealType
+          ? { ...m, items: [...m.items, itemToAdd] }
+          : m
+      ),
+    };
 
-    setWeeklyMenu(updatedMenu);
-    saveWeeklyMenu(updatedMenu);
+    const updatedMenu = weeklyMenu.map((dayObj) =>
+      dayObj.dayId === selectedDayId ? updatedDay : dayObj
+    );
 
     try {
-      await menuApi.update(activeDayData.day, { meals: updatedMenu });
-      toast.success(`Added "${newItem.name}" to ${activeDayData?.day}'s ${newItem.mealType}!`);
+      await syncDayMenuToServer(updatedDay);
+      setWeeklyMenu(updatedMenu);
+      saveWeeklyMenu(updatedMenu);
+      toast.success(`Added "${newItem.name}" to ${activeDayData.day}'s ${newItem.mealType}!`);
+      setNewItem({ mealType: "lunch", name: "", type: "veg", calories: "220", description: "" });
     } catch (err) {
-      toast.success(`Added "${newItem.name}" to menu!`);
+      toast.error(err?.message || "Failed to update menu on server.");
     }
-
-    setNewItem({ mealType: "lunch", name: "", type: "veg", calories: "220", description: "" });
   };
 
-  const removeItem = (mealType, id) => {
-    const updatedMenu = weeklyMenu.map((dayObj) => {
-      if (dayObj.dayId === selectedDayId) {
-        return {
-          ...dayObj,
-          meals: dayObj.meals.map((m) =>
-            m.mealType === mealType
-              ? { ...m, items: m.items.filter((i) => i.id !== id && i._id !== id) }
-              : m
-          ),
-        };
-      }
-      return dayObj;
-    });
+  const removeItem = async (mealType, id) => {
+    if (!activeDayData) return;
 
-    setWeeklyMenu(updatedMenu);
-    saveWeeklyMenu(updatedMenu);
-    toast.success("Dish removed from menu.");
+    const updatedDay = {
+      ...activeDayData,
+      meals: activeDayData.meals.map((m) =>
+        m.mealType === mealType
+          ? { ...m, items: m.items.filter((i) => i.id !== id && i._id !== id) }
+          : m
+      ),
+    };
+
+    const updatedMenu = weeklyMenu.map((dayObj) =>
+      dayObj.dayId === selectedDayId ? updatedDay : dayObj
+    );
+
+    try {
+      await syncDayMenuToServer(updatedDay);
+      setWeeklyMenu(updatedMenu);
+      saveWeeklyMenu(updatedMenu);
+      toast.success("Dish removed from menu.");
+    } catch (err) {
+      toast.error(err?.message || "Failed to remove dish on server.");
+    }
   };
 
   return (
