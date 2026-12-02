@@ -19,7 +19,7 @@ const normalizeType = (item) => {
 };
 
 /**
- * Normalize backend weekly menu object ({ Monday: { day, meals: { breakfast, ... } } })
+ * Normalize backend weekly menu object ({ Monday: { day, isPublished, meals: { breakfast, ... } } })
  * into the ordered array expected by WeeklyMenu, Feedback, and ManageMenu pages.
  */
 export function normalizeWeeklyMenuResponse(apiData) {
@@ -41,7 +41,7 @@ export function normalizeWeeklyMenuResponse(apiData) {
             type: normalizeType(item),
             dietary: item.dietary || "Veg",
             avgRating: item.avgRating ?? item.rating ?? 4.2,
-            ratingCount: item.ratingCount ?? 100,
+            ratingCount: item.ratingCount ?? 0,
             calories: item.calories ?? 200,
             description: item.description || "",
           })),
@@ -51,6 +51,7 @@ export function normalizeWeeklyMenuResponse(apiData) {
       day,
       dayId,
       date: dayObj.date,
+      isPublished: dayObj.isPublished !== false,
       meals,
     };
   });

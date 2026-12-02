@@ -2,244 +2,433 @@ import { useState, useEffect } from "react";
 import { Link } from "react-router-dom";
 import { useAuth } from "../hooks/useAuth";
 import { useToast } from "../context/ToastContext";
-import { 
-  CalendarDays, 
-  Star, 
-  UtensilsCrossed, 
-  AlertCircle, 
-  Lightbulb, 
-  ArrowRight, 
-  Sparkles, 
-  CheckCircle2, 
-  Flame, 
+import {
+  CalendarDays,
+  Star,
+  UtensilsCrossed,
+  AlertCircle,
+  Lightbulb,
+  ArrowRight,
+  Sparkles,
+  CheckCircle2,
+  Flame,
   Clock,
-  ChevronRight
+  ChevronRight,
+  ThumbsUp,
+  MapPin,
 } from "lucide-react";
 import Rating from "../components/Rating";
-import { getStoredWeeklyMenu } from "../services/mockData";
-import { feedbackApi, menuApi } from "../services/api";
+import StatusBadge from "../components/StatusBadge";
+import { CardSkeleton } from "../components/LoadingSkeleton";
+import { feedbackApi, menuApi, complaintsApi, suggestionsApi } from "../services/api";
+import { formatDate } from "../utils/formatDate";
+
+const MEAL_SLOTS = ["breakfast", "lunch", "snacks", "dinner"];
+
+function getDefaultMealSlot() {
+  const hour = new Date().getHours();
+  if (hour >= 12 && hour < 17) return "lunch";
+  if (hour >= 17 && hour < 20) return "snacks";
+  if (hour >= 20 || hour < 5) return "dinner";
+  return "breakfast";
+}
+
+function getGreeting() {
+  const hour = new Date().getHours();
+  if (hour < 12) return "Good morning";
+  if (hour < 17) return "Good afternoon";
+  return "Good evening";
+}
 
 export default function Dashboard() {
   const { user } = useAuth();
   const toast = useToast();
-  
+
+  const [activeMealSlot, setActiveMealSlot] = useState(getDefaultMealSlot);
   const [rating, setRating] = useState(5);
-  const [submitted, setSubmitted] = useState(false);
+  const [submittingRating, setSubmittingRating] = useState(false);
+  const [submittedSlots, setSubmittedSlots] = useState({});
+
   const [todayMenu, setTodayMenu] = useState(null);
-  const [todayName, setTodayName] = useState("Monday");
+  const [myFeedbacks, setMyFeedbacks] = useState([]);
+  const [myComplaints, setMyComplaints] = useState([]);
+  const [suggestions, setSuggestions] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [menuError, setMenuError] = useState("");
 
   useEffect(() => {
-    const fetchMenu = async () => {
-      try {
-        const res = await menuApi.today();
-        if (res?.data) {
-          setTodayMenu(res.data);
-          setTodayName(res.data.day || "Today");
-        } else {
-          loadMockFallback();
-        }
-      } catch (err) {
-        loadMockFallback();
-      } finally {
-        setLoading(false);
+    const loadDashboard = async () => {
+      const [menuRes, fbRes, cmpRes, sugRes] = await Promise.allSettled([
+        menuApi.today(),
+        feedbackApi.mine(),
+        complaintsApi.mine(),
+        suggestionsApi.list(),
+      ]);
+
+      if (menuRes.status === "fulfilled" && menuRes.value?.data) {
+        setTodayMenu(menuRes.value.data);
+      } else {
+        setMenuError("Unable to load today's menu from server.");
       }
+
+      if (fbRes.status === "fulfilled" && fbRes.value?.data) {
+        setMyFeedbacks(fbRes.value.data);
+      }
+
+      if (cmpRes.status === "fulfilled" && cmpRes.value?.data) {
+        setMyComplaints(cmpRes.value.data);
+      }
+
+      if (sugRes.status === "fulfilled" && sugRes.value?.data) {
+        setSuggestions(sugRes.value.data);
+      }
+
+      setLoading(false);
     };
 
-    const loadMockFallback = () => {
-      const weeklyData = getStoredWeeklyMenu();
-      const currentDayIndex = new Date().getDay();
-      const dayMap = ["sun", "mon", "tue", "wed", "thu", "fri", "sat"];
-      const todayId = dayMap[currentDayIndex] || "mon";
-      const dayObj = weeklyData.find((d) => d.dayId === todayId) || weeklyData[0];
-      setTodayMenu(dayObj);
-      setTodayName(dayObj.day);
-    };
-
-    fetchMenu();
+    loadDashboard();
   }, []);
-
-  const currentHour = new Date().getHours();
-  let greeting = "Good morning";
-  let activeMealSlot = "breakfast";
-  if (currentHour >= 12 && currentHour < 17) {
-    greeting = "Good afternoon";
-    activeMealSlot = "lunch";
-  } else if (currentHour >= 17 && currentHour < 20) {
-    greeting = "Good evening";
-    activeMealSlot = "snacks";
-  } else if (currentHour >= 20 || currentHour < 5) {
-    greeting = "Good evening";
-    activeMealSlot = "dinner";
-  }
 
   const activeMealData =
     todayMenu?.meals?.[activeMealSlot] ||
-    (Array.isArray(todayMenu?.meals) ? todayMenu.meals.find((m) => m.mealType === activeMealSlot) : null) ||
-    (todayMenu?.meals ? Object.values(todayMenu.meals)[0] : null);
+    (Array.isArray(todayMenu?.meals)
+      ? todayMenu.meals.find((m) => m.mealType === activeMealSlot)
+      : null);
 
   const handleQuickRatingSubmit = async () => {
     if (!rating) return;
+    setSubmittingRating(true);
     try {
-      await feedbackApi.submit({
+      const res = await feedbackApi.submit({
         foodName: `Today's ${activeMealSlot.toUpperCase()} Meal`,
         mealType: activeMealSlot.toUpperCase(),
         rating,
-        comment: `Rated today's ${activeMealSlot} service ${rating} stars on Dashboard.`,
+        comment: `Rated today's ${activeMealSlot} service ${rating} stars.`,
       });
-      toast.success(`Rating of ${rating} stars saved!`);
-      setSubmitted(true);
+      if (res?.data) {
+        setMyFeedbacks((prev) => [res.data, ...prev]);
+      }
+      setSubmittedSlots((prev) => ({ ...prev, [activeMealSlot]: true }));
+      toast.success(`Rating of ${rating} stars saved.`);
     } catch (err) {
-      toast.error(err?.message || "Failed to save rating to server.");
+      toast.error(err?.message || "Failed to save rating.");
+    } finally {
+      setSubmittingRating(false);
     }
   };
 
+  const handleVote = async (id) => {
+    try {
+      const res = await suggestionsApi.vote(id);
+      if (res?.data) {
+        setSuggestions((prev) =>
+          prev.map((item) => (item.id === id || item._id === id ? res.data : item))
+        );
+        toast.success(res.message || "Vote updated.");
+      }
+    } catch (err) {
+      toast.error(err?.message || "Failed to update vote.");
+    }
+  };
+
+  const currentUserId = user?.id || user?._id;
+  const topSuggestions = [...suggestions]
+    .sort((a, b) => (b.upvoteCount ?? 0) - (a.upvoteCount ?? 0))
+    .slice(0, 3);
+
   return (
     <div className="space-y-6 pb-12 animate-fade-in">
-      {/* Welcome Banner */}
-      <div className="card-glow flex flex-col md:flex-row md:items-center justify-between gap-4">
-        <div className="space-y-1">
+      {/* Personalized Greeting Banner */}
+      <div className="card-glow flex flex-col md:flex-row md:items-center justify-between gap-5">
+        <div className="space-y-1.5">
           <div className="flex items-center gap-2 flex-wrap">
-            <span className="text-xs font-bold uppercase tracking-wider text-primary bg-primary-50 px-3 py-1 rounded-full border border-primary-100/80">
-              Campus Mess Active
+            <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-secondary bg-secondary-50 px-2.5 py-0.5 rounded-full border border-secondary-100">
+              Hostel Dining Portal
             </span>
-            <span className="text-xs text-ink-muted flex items-center gap-1">
-              <Clock size={13} />
-              {todayName}, {new Date().toLocaleDateString("en-US", { month: "short", day: "numeric" })}
+            <span className="text-xs font-medium text-ink-muted flex items-center gap-1">
+              <Clock size={12} />
+              {todayMenu?.day || new Date().toLocaleDateString("en-US", { weekday: "long" })} •{" "}
+              {new Date().toLocaleDateString("en-US", { month: "short", day: "numeric" })}
             </span>
-          </div>
-          <h1 className="text-2xl sm:text-3xl font-display font-extrabold text-ink-primary pt-1">
-            {greeting}, {user?.name || "Student"} 👋
-          </h1>
-          <p className="text-sm text-ink-secondary">
-            Here's today's meal schedule, quick ratings, and feedback portal.
-          </p>
-        </div>
-
-        {/* Quick Link to 1-Week Menu */}
-        <Link to="/weekly-menu" className="btn-primary flex items-center gap-2 whitespace-nowrap self-start md:self-auto shadow-md">
-          <CalendarDays size={18} />
-          <span>Access 1-Week Menu</span>
-          <ArrowRight size={16} />
-        </Link>
-      </div>
-
-      {/* Featured Meal Card */}
-      {activeMealData && (
-        <div className="card bg-gradient-to-br from-white via-white to-orange-50/40 border-primary/20 space-y-4">
-          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border/70 pb-3">
-            <div>
-              <span className="text-[11px] font-extrabold uppercase text-secondary tracking-wider bg-secondary-50 px-3 py-1 rounded-full border border-secondary-100">
-                Active Service • {activeMealSlot}
-              </span>
-              <h2 className="text-xl font-display font-bold text-ink-primary mt-1.5">
-                Now Serving: {activeMealSlot.toUpperCase()}
-              </h2>
-            </div>
-
-            {activeMealData.time && (
-              <span className="text-xs font-bold text-ink-muted flex items-center gap-1.5 bg-white px-3.5 py-1.5 rounded-full border border-border/70 shadow-2xs">
-                <Clock size={14} className="text-primary" />
-                {activeMealData.time}
+            {user?.roomNumber && (
+              <span className="text-xs font-medium text-ink-muted flex items-center gap-1">
+                <MapPin size={12} />
+                Room {user.roomNumber}
               </span>
             )}
           </div>
+          <h1 className="text-h1 pt-0.5">
+            {getGreeting()}, {user?.name || "Student"}
+          </h1>
+          <p className="text-body-sm">
+            Review today&apos;s published mess menu, submit meal ratings, and track your tickets.
+          </p>
+        </div>
 
-          {/* Dish List */}
-          <div className="grid sm:grid-cols-2 md:grid-cols-3 gap-3">
-            {(activeMealData.items || []).map((item, idx) => (
-              <div
-                key={item.id || item._id || idx}
-                className="p-3.5 rounded-xl bg-white border border-border/80 shadow-2xs hover:border-primary/40 transition-all duration-200"
-              >
-                <div className="flex items-center justify-between gap-1">
-                  <span className="font-bold text-sm text-ink-primary">{item.name}</span>
-                  {(item.type === "special" || item.dietary === "Special") && (
-                    <Sparkles size={14} className="text-amber-500 shrink-0" />
-                  )}
-                </div>
-                <div className="flex items-center justify-between mt-2.5 pt-2 border-t border-border/50 text-xs text-ink-muted">
-                  <span className="flex items-center gap-1 text-amber-700 font-bold">
-                    <Star size={12} className="fill-amber-400 text-amber-500" />
-                    {item.avgRating ? Number(item.avgRating).toFixed(1) : "4.2"}
-                  </span>
-                  {item.calories && (
-                    <span className="flex items-center gap-0.5 text-amber-800 font-semibold">
-                      <Flame size={12} className="text-amber-600" /> {item.calories} cal
+        <div className="flex flex-wrap items-center gap-2.5 self-start md:self-auto">
+          <Link to="/menu" className="btn-outline text-xs">
+            <UtensilsCrossed size={14} />
+            <span>Today&apos;s Menu</span>
+          </Link>
+          <Link to="/weekly-menu" className="btn-primary text-xs">
+            <CalendarDays size={14} />
+            <span>Weekly Schedule</span>
+            <ArrowRight size={14} />
+          </Link>
+        </div>
+      </div>
+
+      {/* Today's Menu with Meal Slot Tabs */}
+      {loading ? (
+        <CardSkeleton rows={3} />
+      ) : menuError ? (
+        <div className="card bg-rose-50/70 border-rose-200 text-rose-800 text-sm font-medium flex items-center gap-2.5">
+          <AlertCircle size={18} className="shrink-0" />
+          <span>{menuError}</span>
+        </div>
+      ) : (
+        <div className="card space-y-4 bg-white">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-border/70 pb-3.5">
+            <div>
+              <h2 className="text-h2">Today&apos;s Mess Menu ({todayMenu?.day || "Today"})</h2>
+              <p className="text-caption mt-0.5">
+                {activeMealData?.time ? `Serving ${activeMealSlot}: ${activeMealData.time}` : "Select a meal slot"}
+              </p>
+            </div>
+
+            <div className="flex items-center gap-1 bg-surface-muted/70 p-1 rounded-xl border border-border/60 overflow-x-auto">
+              {MEAL_SLOTS.map((slot) => (
+                <button
+                  key={slot}
+                  type="button"
+                  onClick={() => setActiveMealSlot(slot)}
+                  className={`px-3 py-1.5 rounded-lg text-xs font-semibold capitalize transition-colors cursor-pointer ${activeMealSlot === slot
+                      ? "bg-white text-ink-primary shadow-2xs border border-border/70"
+                      : "text-ink-secondary hover:text-ink-primary"
+                    }`}
+                >
+                  {slot}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          {!todayMenu?.isPublished ? (
+            <p className="text-sm text-ink-muted py-6 text-center">
+              Today&apos;s menu has not been published by mess management yet.
+            </p>
+          ) : !activeMealData?.items || activeMealData.items.length === 0 ? (
+            <p className="text-sm text-ink-muted py-6 text-center">
+              No dishes listed for {activeMealSlot} today.
+            </p>
+          ) : (
+            <div className="grid sm:grid-cols-2 md:grid-cols-3 gap-3">
+              {activeMealData.items.map((item, idx) => (
+                <div
+                  key={item.id || item._id || idx}
+                  className="p-3.5 rounded-xl bg-surface-page/70 border border-border/70 hover:bg-white hover:border-primary/40 transition-colors"
+                >
+                  <div className="flex items-start justify-between gap-2">
+                    <span className="font-semibold text-sm text-ink-primary leading-snug">{item.name}</span>
+                    {(item.type === "special" || item.dietary === "Special") && (
+                      <Sparkles size={14} className="text-amber-500 shrink-0 mt-0.5" />
+                    )}
+                  </div>
+                  <div className="flex items-center justify-between mt-3 pt-2 border-t border-border/50 text-xs text-ink-muted">
+                    <span className="flex items-center gap-1 text-amber-700 font-semibold">
+                      <Star size={12} className="fill-amber-400 text-amber-500" />
+                      {Number(item.avgRating || item.rating || 4.2).toFixed(1)}
                     </span>
-                  )}
+                    <div className="flex items-center gap-2">
+                      {item.calories ? (
+                        <span className="flex items-center gap-0.5 text-ink-secondary font-medium">
+                          <Flame size={12} className="text-amber-600" /> {item.calories} kcal
+                        </span>
+                      ) : null}
+                      <span className="text-[11px] font-medium px-2 py-0.5 rounded-md bg-white border border-border/70">
+                        {item.dietary || "Veg"}
+                      </span>
+                    </div>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+
+          {/* Quick Meal Rating Bar */}
+          <div className="pt-2 border-t border-border/60">
+            {submittedSlots[activeMealSlot] ? (
+              <div className="bg-emerald-50 border border-emerald-200 text-emerald-800 px-4 py-3 rounded-xl flex items-center gap-2.5">
+                <CheckCircle2 size={18} className="text-emerald-600 shrink-0" />
+                <p className="text-xs sm:text-sm font-medium">
+                  Rating for today&apos;s {activeMealSlot} recorded.
+                </p>
+              </div>
+            ) : (
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3.5 rounded-xl bg-surface-page/80 border border-border/70">
+                <div className="space-y-1">
+                  <p className="text-xs font-semibold text-ink-primary capitalize">
+                    Rate today&apos;s {activeMealSlot} service
+                  </p>
+                  <Rating value={rating} onChange={setRating} size={22} showLabel={true} />
+                </div>
+                <div className="flex items-center gap-2">
+                  <Link to="/feedback" className="btn-outline text-xs py-2">
+                    Rate Individual Dishes
+                  </Link>
+                  <button
+                    onClick={handleQuickRatingSubmit}
+                    disabled={submittingRating}
+                    className="btn-primary text-xs py-2"
+                  >
+                    <Star size={14} />
+                    <span>{submittingRating ? "Saving..." : "Submit Rating"}</span>
+                  </button>
                 </div>
               </div>
-            ))}
+            )}
           </div>
         </div>
       )}
 
-      {/* Quick Feedback Widget */}
-      <div className="card space-y-4 bg-white">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-          <div>
-            <h2 className="text-lg font-bold font-display text-ink-primary">One-Tap Quick Meal Rating</h2>
-            <p className="text-xs text-ink-secondary">How was today's {activeMealSlot} service?</p>
+      {/* Three-Column Student Activity Summary */}
+      <div className="grid lg:grid-cols-3 gap-5">
+        {/* Previously Submitted Ratings */}
+        <div className="card space-y-3.5 bg-white">
+          <div className="flex items-center justify-between border-b border-border/70 pb-2.5">
+            <h3 className="text-h3 flex items-center gap-2">
+              <Star size={16} className="text-amber-500" />
+              <span>My Recent Ratings</span>
+            </h3>
+            <Link to="/feedback" className="text-xs font-semibold text-primary hover:underline flex items-center gap-0.5">
+              All <ChevronRight size={13} />
+            </Link>
           </div>
-          <Link to="/feedback" className="text-xs font-bold text-primary hover:underline flex items-center gap-1">
-            Detailed Feedback <ChevronRight size={14} />
-          </Link>
+
+          {loading ? (
+            <div className="space-y-2">
+              <div className="skeleton h-12 w-full" />
+              <div className="skeleton h-12 w-full" />
+            </div>
+          ) : myFeedbacks.length === 0 ? (
+            <p className="text-xs text-ink-muted py-6 text-center">
+              You haven&apos;t submitted any dish ratings yet.
+            </p>
+          ) : (
+            <div className="space-y-2">
+              {myFeedbacks.slice(0, 4).map((fb) => (
+                <div
+                  key={fb.id || fb._id}
+                  className="p-2.5 rounded-xl bg-surface-page/70 border border-border/60 flex items-center justify-between gap-2"
+                >
+                  <div className="min-w-0">
+                    <p className="text-xs font-semibold text-ink-primary truncate">{fb.foodName || fb.dishName}</p>
+                    <p className="text-[11px] text-ink-muted truncate">{fb.date || "Recent"}</p>
+                  </div>
+                  <span className="inline-flex items-center gap-1 text-xs font-bold text-amber-700 bg-amber-50 px-2 py-0.5 rounded-md border border-amber-200 shrink-0">
+                    <Star size={11} className="fill-amber-400 text-amber-500" />
+                    {fb.rating}/5
+                  </span>
+                </div>
+              ))}
+            </div>
+          )}
         </div>
 
-        {submitted ? (
-          <div className="bg-emerald-50 border border-emerald-200 text-emerald-800 p-4 rounded-xl flex items-center gap-3">
-            <CheckCircle2 size={20} className="text-emerald-600 shrink-0" />
-            <p className="text-xs sm:text-sm font-semibold">Thank you! Your rating has been recorded in student statistics.</p>
+        {/* Recent Complaints */}
+        <div className="card space-y-3.5 bg-white">
+          <div className="flex items-center justify-between border-b border-border/70 pb-2.5">
+            <h3 className="text-h3 flex items-center gap-2">
+              <AlertCircle size={16} className="text-rose-600" />
+              <span>My Complaints</span>
+            </h3>
+            <Link to="/complaints" className="text-xs font-semibold text-primary hover:underline flex items-center gap-0.5">
+              Track <ChevronRight size={13} />
+            </Link>
           </div>
-        ) : (
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-4 rounded-2xl bg-surface-page/70 border border-border/70">
-            <Rating value={rating} onChange={setRating} size={26} showLabel={true} />
-            <button onClick={handleQuickRatingSubmit} className="btn-primary shadow-md">
-              <Star size={16} />
-              <span>Submit Rating</span>
-            </button>
-          </div>
-        )}
-      </div>
 
-      {/* Grid of Quick Actions & Links */}
-      <div className="grid sm:grid-cols-3 gap-4">
-        <Link to="/weekly-menu" className="card group hover:border-primary/40 transition-all duration-200">
-          <div className="w-10 h-10 rounded-xl bg-primary-50 text-primary flex items-center justify-center mb-3 group-hover:scale-110 transition-transform">
-            <CalendarDays size={20} />
-          </div>
-          <h3 className="text-base font-bold text-ink-primary group-hover:text-primary transition-colors font-display">
-            1-Week Full Menu
-          </h3>
-          <p className="text-xs text-ink-secondary mt-1 leading-relaxed">
-            View Monday to Sunday complete dishes, nutritional calories, and dietary info.
-          </p>
-        </Link>
+          {loading ? (
+            <div className="space-y-2">
+              <div className="skeleton h-12 w-full" />
+              <div className="skeleton h-12 w-full" />
+            </div>
+          ) : myComplaints.length === 0 ? (
+            <p className="text-xs text-ink-muted py-6 text-center">
+              No complaints filed by your account.
+            </p>
+          ) : (
+            <div className="space-y-2">
+              {myComplaints.slice(0, 4).map((cmp) => (
+                <div
+                  key={cmp.id || cmp._id}
+                  className="p-2.5 rounded-xl bg-surface-page/70 border border-border/60 flex items-center justify-between gap-2"
+                >
+                  <div className="min-w-0">
+                    <p className="text-xs font-semibold text-ink-primary truncate">{cmp.title}</p>
+                    <p className="text-[11px] text-ink-muted">
+                      {cmp.category} • {formatDate(cmp.createdAt)}
+                    </p>
+                  </div>
+                  <StatusBadge status={cmp.status} />
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
 
-        <Link to="/complaints" className="card group hover:border-rose-300 transition-all duration-200">
-          <div className="w-10 h-10 rounded-xl bg-rose-50 text-rose-600 flex items-center justify-center mb-3 group-hover:scale-110 transition-transform">
-            <AlertCircle size={20} />
+        {/* Community Food Suggestions */}
+        <div className="card space-y-3.5 bg-white">
+          <div className="flex items-center justify-between border-b border-border/70 pb-2.5">
+            <h3 className="text-h3 flex items-center gap-2">
+              <Lightbulb size={16} className="text-amber-600" />
+              <span>Top Suggestions</span>
+            </h3>
+            <Link to="/suggestions" className="text-xs font-semibold text-primary hover:underline flex items-center gap-0.5">
+              Browse <ChevronRight size={13} />
+            </Link>
           </div>
-          <h3 className="text-base font-bold text-ink-primary group-hover:text-rose-600 transition-colors font-display">
-            Report Complaint
-          </h3>
-          <p className="text-xs text-ink-secondary mt-1 leading-relaxed">
-            Report food quality or hygiene issues and track admin ticket status live.
-          </p>
-        </Link>
 
-        <Link to="/suggestions" className="card group hover:border-amber-300 transition-all duration-200">
-          <div className="w-10 h-10 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center mb-3 group-hover:scale-110 transition-transform">
-            <Lightbulb size={20} />
-          </div>
-          <h3 className="text-base font-bold text-ink-primary group-hover:text-amber-600 transition-colors font-display">
-            Food Suggestions
-          </h3>
-          <p className="text-xs text-ink-secondary mt-1 leading-relaxed">
-            Suggest new dishes and upvote items submitted by fellow hostelites.
-          </p>
-        </Link>
+          {loading ? (
+            <div className="space-y-2">
+              <div className="skeleton h-12 w-full" />
+              <div className="skeleton h-12 w-full" />
+            </div>
+          ) : topSuggestions.length === 0 ? (
+            <p className="text-xs text-ink-muted py-6 text-center">
+              No food suggestions submitted yet.
+            </p>
+          ) : (
+            <div className="space-y-2">
+              {topSuggestions.map((sug) => {
+                const isVoted = Array.isArray(sug.upvotes) && currentUserId && sug.upvotes.includes(currentUserId);
+                return (
+                  <div
+                    key={sug.id || sug._id}
+                    className="p-2.5 rounded-xl bg-surface-page/70 border border-border/60 flex items-center justify-between gap-2"
+                  >
+                    <div className="min-w-0">
+                      <p className="text-xs font-semibold text-ink-primary truncate">{sug.title}</p>
+                      <p className="text-[11px] text-ink-muted">
+                        {sug.category} • {sug.status}
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => handleVote(sug.id)}
+                      className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-semibold border transition-colors cursor-pointer shrink-0 ${isVoted
+                          ? "bg-primary text-white border-primary"
+                          : "bg-white text-ink-secondary border-border hover:border-primary/40 hover:text-primary"
+                        }`}
+                    >
+                      <ThumbsUp size={12} />
+                      <span>{sug.upvoteCount ?? 0}</span>
+                    </button>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </div>
       </div>
     </div>
   );

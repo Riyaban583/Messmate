@@ -19,7 +19,8 @@ import {
   Sunrise,
   ArrowRight
 } from "lucide-react";
-import { getStoredWeeklyMenu } from "../services/mockData";
+import { AlertCircle } from "lucide-react";
+import { CardSkeleton } from "../components/LoadingSkeleton";
 import { menuApi } from "../services/api";
 import { normalizeWeeklyMenuResponse } from "../utils/menuNormalizer";
 
@@ -47,10 +48,11 @@ export default function WeeklyMenu() {
   const [dietaryFilter, setDietaryFilter] = useState("all");
   const [searchQuery, setSearchQuery] = useState("");
   const [copied, setCopied] = useState(false);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
 
   useEffect(() => {
-    // Auto select today's day of week
-    const dayIndex = new Date().getDay(); // 0 is Sunday
+    const dayIndex = new Date().getDay();
     const dayMap = ["sun", "mon", "tue", "wed", "thu", "fri", "sat"];
     const todayId = dayMap[dayIndex] || "mon";
     setSelectedDayId(todayId);
@@ -60,15 +62,15 @@ export default function WeeklyMenu() {
         const res = await menuApi.list();
         if (res?.data) {
           const normalized = normalizeWeeklyMenuResponse(res.data);
-          if (normalized.length > 0) {
-            setWeeklyMenu(normalized);
-            return;
-          }
+          setWeeklyMenu(normalized);
+        } else {
+          setError("Unable to load weekly menu.");
         }
       } catch (err) {
-        // fallback to default local menu if server unavailable
+        setError(err?.message || "Failed to connect to server.");
+      } finally {
+        setLoading(false);
       }
-      setWeeklyMenu(getStoredWeeklyMenu());
     };
 
     fetchWeekly();
@@ -231,9 +233,9 @@ export default function WeeklyMenu() {
             </span>
             {[
               { id: "all", label: "All Items" },
-              { id: "veg", label: "🟢 Veg" },
-              { id: "non-veg", label: "🔴 Non-Veg" },
-              { id: "special", label: "✨ Special" },
+              { id: "veg", label: "Pure Veg" },
+              { id: "non-veg", label: "Non-Veg" },
+              { id: "special", label: "Special" },
             ].map((f) => (
               <button
                 key={f.id}
@@ -251,8 +253,23 @@ export default function WeeklyMenu() {
         </div>
       </div>
 
+      {/* LOADING / ERROR */}
+      {loading && (
+        <div className="grid md:grid-cols-2 gap-6">
+          <CardSkeleton rows={3} />
+          <CardSkeleton rows={3} />
+        </div>
+      )}
+
+      {!loading && error && (
+        <div className="card bg-rose-50/70 border-rose-200 text-rose-800 text-sm font-medium flex items-center gap-2.5">
+          <AlertCircle size={18} className="shrink-0" />
+          <span>{error}</span>
+        </div>
+      )}
+
       {/* SINGLE DAY DETAILED VIEW */}
-      {viewMode === "day" && activeDayData && (
+      {!loading && !error && viewMode === "day" && activeDayData && (
         <div className="space-y-6">
           <div className="flex items-center justify-between">
             <h2 className="text-h2 text-ink-primary font-display flex items-center gap-2">
@@ -363,7 +380,7 @@ export default function WeeklyMenu() {
       )}
 
       {/* FULL 7-DAY GRID VIEW */}
-      {viewMode === "grid" && (
+      {!loading && !error && viewMode === "grid" && (
         <div className="space-y-4">
           <div className="flex items-center justify-between">
             <h2 className="text-h2 font-display text-ink-primary">7-Day Complete Overview</h2>
@@ -375,10 +392,10 @@ export default function WeeklyMenu() {
               <thead>
                 <tr className="bg-surface-muted/80 text-ink-primary border-b border-border text-xs uppercase font-bold tracking-wider">
                   <th className="p-4 w-32">Day</th>
-                  <th className="p-4">Breakfast 🌅</th>
-                  <th className="p-4">Lunch ☀️</th>
-                  <th className="p-4">Snacks ☕</th>
-                  <th className="p-4">Dinner 🌙</th>
+                  <th className="p-4">Breakfast</th>
+                  <th className="p-4">Lunch</th>
+                  <th className="p-4">Snacks</th>
+                  <th className="p-4">Dinner</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-border/60 text-body-sm">

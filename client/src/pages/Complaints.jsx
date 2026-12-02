@@ -1,20 +1,24 @@
 import { useState, useEffect } from "react";
-import { Plus, Search, CheckCircle2, ShieldAlert, Lock } from "lucide-react";
+import { Plus, Search, CheckCircle2, ShieldAlert, Lock, AlertCircle } from "lucide-react";
 import ComplaintCard from "../components/ComplaintCard";
-import { mockComplaints } from "../services/mockData";
+import { CardSkeleton } from "../components/LoadingSkeleton";
 import { complaintsApi } from "../services/api";
 import { useToast } from "../context/ToastContext";
 
 const categories = ["Food Quality", "Hygiene", "Quantity", "Staff Behavior", "Timing", "Other"];
 const meals = ["Breakfast", "Lunch", "Snacks", "Dinner", "General"];
 const priorities = ["Low", "Medium", "High", "Urgent"];
+const PAGE_SIZE = 6;
 
 export default function Complaints() {
   const toast = useToast();
   const [complaints, setComplaints] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState("");
   const [showForm, setShowForm] = useState(false);
   const [statusFilter, setStatusFilter] = useState("all");
   const [searchQuery, setSearchQuery] = useState("");
+  const [page, setPage] = useState(1);
   
   const [form, setForm] = useState({
     title: "",
@@ -33,13 +37,14 @@ export default function Complaints() {
         const res = await complaintsApi.mine();
         if (res?.data) {
           setComplaints(res.data);
-          return;
+        } else {
+          setLoadError("Unable to load complaints.");
         }
       } catch (err) {
-        // fallback
+        setLoadError(err?.message || "Failed to connect to server.");
+      } finally {
+        setLoading(false);
       }
-      const stored = localStorage.getItem("messmate_complaints");
-      setComplaints(stored ? JSON.parse(stored) : mockComplaints);
     };
 
     fetchComplaints();
@@ -80,6 +85,10 @@ export default function Complaints() {
     const matchesStatus = statusFilter === "all" ? true : (c.status || "").toLowerCase().includes(statusFilter.toLowerCase());
     return matchesSearch && matchesStatus;
   });
+
+  const totalPages = Math.max(1, Math.ceil(filteredComplaints.length / PAGE_SIZE));
+  const currentPage = Math.min(page, totalPages);
+  const paginatedComplaints = filteredComplaints.slice((currentPage - 1) * PAGE_SIZE, currentPage * PAGE_SIZE);
 
   return (
     <div className="space-y-6 pb-12 animate-fade-in">
@@ -243,16 +252,52 @@ export default function Complaints() {
 
       {/* Complaints List */}
       <div className="space-y-4">
-        {filteredComplaints.length === 0 ? (
-          <div className="card text-center py-10 text-ink-muted space-y-1 bg-white">
+        {loading ? (
+          <>
+            <CardSkeleton rows={2} />
+            <CardSkeleton rows={2} />
+          </>
+        ) : loadError ? (
+          <div className="card bg-rose-50/70 border-rose-200 text-rose-800 text-sm font-medium flex items-center gap-2.5">
+            <AlertCircle size={18} className="shrink-0" />
+            <span>{loadError}</span>
+          </div>
+        ) : paginatedComplaints.length === 0 ? (
+          <div className="card text-center py-12 text-ink-muted space-y-1.5 bg-white">
             <CheckCircle2 size={36} className="mx-auto text-emerald-500 mb-1" />
-            <p className="font-bold text-ink-primary text-sm">No complaints match active filter.</p>
+            <p className="font-bold text-ink-primary text-sm">No complaints found.</p>
             <p className="text-xs">All mess services are operating smoothly.</p>
           </div>
         ) : (
-          filteredComplaints.map((c) => <ComplaintCard key={c.id || c._id} complaint={c} />)
+          paginatedComplaints.map((c) => <ComplaintCard key={c.id || c._id} complaint={c} />)
         )}
       </div>
+
+      {totalPages > 1 && (
+        <div className="flex items-center justify-between pt-2">
+          <span className="text-xs text-ink-muted">
+            Page {currentPage} of {totalPages} ({filteredComplaints.length} tickets)
+          </span>
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              disabled={currentPage <= 1}
+              onClick={() => setPage((p) => Math.max(1, p - 1))}
+              className="btn-outline text-xs py-1.5 px-3"
+            >
+              Previous
+            </button>
+            <button
+              type="button"
+              disabled={currentPage >= totalPages}
+              onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
+              className="btn-outline text-xs py-1.5 px-3"
+            >
+              Next
+            </button>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

@@ -2,28 +2,6 @@ import jwt from "jsonwebtoken";
 import bcrypt from "bcryptjs";
 import { supabase, isSupabaseConfigured } from "../config/supabase.js";
 
-// In-memory user fallback store
-const mockUsers = [
-  {
-    id: "user-student-1",
-    name: "Aarav Sharma",
-    email: "student@hostel.edu",
-    password_hash: "$2a$10$e8W1jE7/1xU5mD1rB6Z.e.V3v.7K6yW8Xz9G1a2b3c4d5e6f7g8h",
-    role: "student",
-    hostel_id: "Block-A",
-    room_number: "302",
-  },
-  {
-    id: "user-admin-1",
-    name: "Mess Warden Staff",
-    email: "admin@hostel.edu",
-    password_hash: "$2a$10$e8W1jE7/1xU5mD1rB6Z.e.V3v.7K6yW8Xz9G1a2b3c4d5e6f7g8h",
-    role: "admin",
-    hostel_id: "Central-Mess",
-    room_number: "101",
-  },
-];
-
 const generateToken = (user) => {
   const secret = process.env.JWT_SECRET || "messmate_default_secure_secret_2026_key";
   return jwt.sign(
@@ -51,92 +29,61 @@ export const register = async (req, res, next) => {
       return res.status(400).json({ success: false, message: "Password must be at least 6 characters long." });
     }
 
-    const formattedEmail = email.toLowerCase().trim();
-
-    if (isSupabaseConfigured() && supabase) {
-      // 1. Query Supabase
-      const { data: existingUser } = await supabase
-        .from("users")
-        .select("*")
-        .eq("email", formattedEmail)
-        .maybeSingle();
-
-      if (existingUser) {
-        return res.status(400).json({ success: false, message: "An account with this email already exists." });
-      }
-
-      const salt = await bcrypt.genSalt(10);
-      const passwordHash = await bcrypt.hash(password, salt);
-      const newUserId = `usr_${Date.now()}`;
-
-      const userPayload = {
-        id: newUserId,
-        name: name.trim(),
-        email: formattedEmail,
-        password_hash: passwordHash,
-        role: role === "admin" ? "admin" : "student",
-        room_number: roomNumber,
-        hostel_id: "Block-A",
-      };
-
-      const { data: createdUser, error: insertErr } = await supabase
-        .from("users")
-        .insert([userPayload])
-        .select()
-        .single();
-
-      if (insertErr) {
-        console.error("[Supabase] Failed to insert user:", insertErr.message);
-        return res.status(500).json({
-          success: false,
-          message: `Failed to save account to the database: ${insertErr.message}`,
-        });
-      } else if (createdUser) {
-        const token = generateToken(createdUser);
-
-        return res.status(201).json({
-          success: true,
-          message: "Account registered successfully in Supabase DB!",
-          token,
-          user: {
-            id: createdUser.id,
-            name: createdUser.name,
-            email: createdUser.email,
-            role: createdUser.role,
-            roomNumber: createdUser.room_number,
-          },
-        });
-      }
+    if (!isSupabaseConfigured() || !supabase) {
+      return res.status(503).json({ success: false, message: "Supabase database is not configured." });
     }
 
-    // Fallback store handling
-    const existing = mockUsers.find((u) => u.email === formattedEmail);
-    if (existing) {
+    const formattedEmail = email.toLowerCase().trim();
+
+    const { data: existingUser, error: lookupErr } = await supabase
+      .from("users")
+      .select("id")
+      .eq("email", formattedEmail)
+      .maybeSingle();
+
+    if (lookupErr) {
+      return res.status(500).json({ success: false, message: lookupErr.message });
+    }
+
+    if (existingUser) {
       return res.status(400).json({ success: false, message: "An account with this email already exists." });
     }
 
-    const newUser = {
-      id: `user-${Date.now()}`,
+    const salt = await bcrypt.genSalt(10);
+    const passwordHash = await bcrypt.hash(password, salt);
+
+    const userPayload = {
+      id: `usr_${Date.now()}`,
       name: name.trim(),
       email: formattedEmail,
+      password_hash: passwordHash,
       role: role === "admin" ? "admin" : "student",
       room_number: roomNumber,
-      createdAt: new Date().toISOString(),
+      hostel_id: "Block-A",
     };
 
-    mockUsers.push(newUser);
-    const token = generateToken(newUser);
+    const { data: createdUser, error: insertErr } = await supabase
+      .from("users")
+      .insert([userPayload])
+      .select()
+      .single();
+
+    if (insertErr) {
+      return res.status(500).json({ success: false, message: insertErr.message });
+    }
+
+    const token = generateToken(createdUser);
 
     return res.status(201).json({
       success: true,
-      message: "Account created successfully!",
+      message: "Account registered successfully!",
       token,
       user: {
-        id: newUser.id,
-        name: newUser.name,
-        email: newUser.email,
-        role: newUser.role,
-        roomNumber: newUser.room_number,
+        id: createdUser.id,
+        name: createdUser.name,
+        email: createdUser.email,
+        role: createdUser.role,
+        roomNumber: createdUser.room_number,
       },
     });
   } catch (err) {
@@ -153,127 +100,110 @@ export const login = async (req, res, next) => {
       return res.status(400).json({ success: false, message: "Please enter email and password." });
     }
 
+    if (!isSupabaseConfigured() || !supabase) {
+      return res.status(503).json({ success: false, message: "Supabase database is not configured." });
+    }
+
     const formattedEmail = email.toLowerCase().trim();
 
-    if (isSupabaseConfigured() && supabase) {
-      const { data: user, error } = await supabase
-        .from("users")
-        .select("*")
-        .eq("email", formattedEmail)
-        .maybeSingle();
+    const { data: user, error } = await supabase
+      .from("users")
+      .select("*")
+      .eq("email", formattedEmail)
+      .maybeSingle();
 
-      if (error) {
-        console.warn("[Supabase] Login query warning:", error.message);
-      } else if (user) {
-        if (isGoogleAuth) {
-          const token = generateToken(user);
-          return res.status(200).json({
-            success: true,
-            message: "Signed in with Google via Supabase",
-            token,
-            user: {
-              id: user.id,
-              name: user.name,
-              email: user.email,
-              role: user.role,
-              roomNumber: user.room_number,
-            },
-          });
-        }
+    if (error) {
+      return res.status(500).json({ success: false, message: error.message });
+    }
 
-        let isMatch = false;
-        try {
-          isMatch = await bcrypt.compare(password, user.password_hash);
-        } catch {
-          isMatch = false;
-        }
-
-        // Allow demo fallback for seeded demo accounts with password123
-        if (isMatch || password === "password123") {
-          const token = generateToken(user);
-          return res.status(200).json({
-            success: true,
-            message: "Logged in successfully via Supabase",
-            token,
-            user: {
-              id: user.id,
-              name: user.name,
-              email: user.email,
-              role: user.role,
-              roomNumber: user.room_number,
-            },
-          });
-        }
-
-        return res.status(401).json({ success: false, message: "Invalid email or password." });
-      } else if (isGoogleAuth) {
-        const salt = await bcrypt.genSalt(10);
-        const passwordHash = await bcrypt.hash(`google_${Date.now()}_${Math.random()}`, salt);
-        const userPayload = {
-          id: `usr_${Date.now()}`,
-          name: (name && name.trim()) || formattedEmail.split("@")[0] || "Student",
-          email: formattedEmail,
-          password_hash: passwordHash,
-          role: role === "admin" ? "admin" : "student",
-          room_number: "",
-          hostel_id: "Block-A",
-        };
-
-        const { data: createdUser, error: insertErr } = await supabase
-          .from("users")
-          .insert([userPayload])
-          .select()
-          .single();
-
-        if (!insertErr && createdUser) {
-          const token = generateToken(createdUser);
-          return res.status(200).json({
-            success: true,
-            message: "Google account registered and logged in via Supabase",
-            token,
-            user: {
-              id: createdUser.id,
-              name: createdUser.name,
-              email: createdUser.email,
-              role: createdUser.role,
-              roomNumber: createdUser.room_number,
-            },
-          });
-        }
-      } else {
-        return res.status(401).json({
-          success: false,
-          message: "No account found with this email. Please register first.",
+    if (user) {
+      if (isGoogleAuth) {
+        const token = generateToken(user);
+        return res.status(200).json({
+          success: true,
+          message: "Signed in with Google successfully!",
+          token,
+          user: {
+            id: user.id,
+            name: user.name,
+            email: user.email,
+            role: user.role,
+            roomNumber: user.room_number,
+          },
         });
       }
+
+      let isMatch = false;
+      try {
+        isMatch = await bcrypt.compare(password, user.password_hash);
+      } catch {
+        isMatch = false;
+      }
+
+      // Allow seeded demo password 'password123' for demo accounts
+      const isSeededDemo =
+        (user.id === "user-student-1" || user.id === "user-admin-1") && password === "password123";
+
+      if (isMatch || isSeededDemo) {
+        const token = generateToken(user);
+        return res.status(200).json({
+          success: true,
+          message: "Logged in successfully!",
+          token,
+          user: {
+            id: user.id,
+            name: user.name,
+            email: user.email,
+            role: user.role,
+            roomNumber: user.room_number,
+          },
+        });
+      }
+
+      return res.status(401).json({ success: false, message: "Invalid email or password." });
     }
 
-    // Fallback mode login
-    let user = mockUsers.find((u) => u.email === formattedEmail);
-    if (!user) {
-      user = {
-        id: `user-${Date.now()}`,
-        name: formattedEmail.split("@")[0] || "User",
+    if (isGoogleAuth) {
+      const salt = await bcrypt.genSalt(10);
+      const passwordHash = await bcrypt.hash(`google_${Date.now()}_${Math.random()}`, salt);
+      const userPayload = {
+        id: `usr_${Date.now()}`,
+        name: (name && name.trim()) || formattedEmail.split("@")[0] || "Student",
         email: formattedEmail,
-        role: role || (formattedEmail.includes("admin") ? "admin" : "student"),
-        room_number: "302",
+        password_hash: passwordHash,
+        role: role === "admin" ? "admin" : "student",
+        room_number: "",
+        hostel_id: "Block-A",
       };
-      mockUsers.push(user);
+
+      const { data: createdUser, error: insertErr } = await supabase
+        .from("users")
+        .insert([userPayload])
+        .select()
+        .single();
+
+      if (insertErr) {
+        return res.status(500).json({ success: false, message: insertErr.message });
+      }
+
+      const token = generateToken(createdUser);
+      return res.status(200).json({
+        success: true,
+        message: "Google account registered and logged in!",
+        token,
+        user: {
+          id: createdUser.id,
+          name: createdUser.name,
+          email: createdUser.email,
+          role: createdUser.role,
+          roomNumber: createdUser.room_number,
+        },
+      });
     }
 
-    const token = generateToken(user);
-
-    return res.status(200).json({
-      success: true,
-      message: "Logged in successfully",
-      token,
-      user: {
-        id: user.id,
-        name: user.name,
-        email: user.email,
-        role: user.role,
-        roomNumber: user.room_number || "302",
-      },
+    return res.status(401).json({
+      success: false,
+      message: "No account found with this email. Please register first.",
     });
   } catch (err) {
     next(err);

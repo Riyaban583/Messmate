@@ -22,12 +22,18 @@ api.interceptors.request.use((config) => {
   return config;
 });
 
-// Normalize errors to the { success, message } shape used across the app.
+// Normalize errors to the { success, message } shape and clear expired sessions.
 api.interceptors.response.use(
   (res) => res.data,
   (err) => {
+    const status = err.response?.status;
+    const reqUrl = err.config?.url || "";
+    if (status === 401 && !reqUrl.includes("/auth/login") && !reqUrl.includes("/auth/register")) {
+      localStorage.removeItem("messmate_token");
+      localStorage.removeItem("messmate_user");
+    }
     const message = err.response?.data?.message || "Something went wrong. Please try again.";
-    return Promise.reject({ success: false, message, status: err.response?.status });
+    return Promise.reject({ success: false, message, status });
   }
 );
 

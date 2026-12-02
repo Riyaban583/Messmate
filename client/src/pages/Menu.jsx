@@ -1,14 +1,16 @@
 import { useState, useEffect } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import MenuCard from "../components/MenuCard";
-import { CalendarDays, ArrowRight, Star, Clock, Filter } from "lucide-react";
-import { getStoredWeeklyMenu } from "../services/mockData";
+import { CardSkeleton } from "../components/LoadingSkeleton";
+import { CalendarDays, ArrowRight, Star, Clock, Filter, AlertCircle } from "lucide-react";
 import { menuApi } from "../services/api";
 
 export default function Menu() {
   const navigate = useNavigate();
   const [todayData, setTodayData] = useState(null);
   const [dietaryFilter, setDietaryFilter] = useState("all");
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
 
   useEffect(() => {
     const fetchToday = async () => {
@@ -16,17 +18,14 @@ export default function Menu() {
         const res = await menuApi.today();
         if (res?.data) {
           setTodayData(res.data);
-          return;
+        } else {
+          setError("Unable to load today's menu.");
         }
       } catch (err) {
-        // fallback
+        setError(err?.message || "Failed to connect to server.");
+      } finally {
+        setLoading(false);
       }
-      const weeklyData = getStoredWeeklyMenu();
-      const currentDayIndex = new Date().getDay();
-      const dayMap = ["sun", "mon", "tue", "wed", "thu", "fri", "sat"];
-      const todayId = dayMap[currentDayIndex] || "mon";
-      const dayObj = weeklyData.find((d) => d.dayId === todayId) || weeklyData[0];
-      setTodayData(dayObj);
     };
 
     fetchToday();
@@ -38,8 +37,7 @@ export default function Menu() {
 
   const getFilteredMeals = () => {
     if (!todayData?.meals) return [];
-    
-    // Normalize if array or object
+
     const rawMeals = Array.isArray(todayData.meals)
       ? todayData.meals
       : Object.entries(todayData.meals).map(([key, val]) => ({ mealType: key, ...val }));
@@ -68,15 +66,12 @@ export default function Menu() {
             <Clock size={14} />
             <span>{todayData?.day || "Today"}'s Mess Schedule</span>
           </div>
-          <h1 className="text-2xl sm:text-3xl font-display font-extrabold text-ink-primary pt-1">
-            Today's Served Menu
-          </h1>
-          <p className="text-sm text-ink-secondary">
-            Real-time average student ratings per dish across Breakfast, Lunch, Evening Snacks, and Dinner.
+          <h1 className="text-h1 pt-1">Today's Served Menu</h1>
+          <p className="text-body-sm">
+            Real-time dishes and ratings across Breakfast, Lunch, Evening Snacks, and Dinner.
           </p>
         </div>
 
-        {/* Access 1-Week Menu Button */}
         <Link to="/weekly-menu" className="btn-primary flex items-center gap-2 whitespace-nowrap self-start md:self-auto shadow-md">
           <CalendarDays size={18} />
           <span>Access 1-Week Full Menu</span>
@@ -99,7 +94,7 @@ export default function Menu() {
             <button
               key={tab.id}
               onClick={() => setDietaryFilter(tab.id)}
-              className={`text-xs font-semibold px-3 py-1.5 rounded-xl transition-all cursor-pointer ${
+              className={`text-xs font-semibold px-3.5 py-1.5 rounded-xl transition-all cursor-pointer ${
                 dietaryFilter === tab.id
                   ? "bg-primary text-white shadow-xs"
                   : "bg-surface-muted text-ink-secondary hover:bg-surface-page"
@@ -112,17 +107,29 @@ export default function Menu() {
       </div>
 
       {/* Meals Grid */}
-      <div className="grid md:grid-cols-2 gap-6">
-        {mealsToDisplay.map((meal) => (
-          <MenuCard
-            key={meal.mealType}
-            mealType={meal.mealType}
-            items={meal.items}
-            time={meal.time}
-            onRateClick={handleRateClick}
-          />
-        ))}
-      </div>
+      {loading ? (
+        <div className="grid md:grid-cols-2 gap-6">
+          <CardSkeleton rows={3} />
+          <CardSkeleton rows={3} />
+        </div>
+      ) : error ? (
+        <div className="card bg-rose-50/70 border-rose-200 text-rose-800 text-sm font-medium flex items-center gap-2.5">
+          <AlertCircle size={18} className="shrink-0" />
+          <span>{error}</span>
+        </div>
+      ) : (
+        <div className="grid md:grid-cols-2 gap-6">
+          {mealsToDisplay.map((meal) => (
+            <MenuCard
+              key={meal.mealType}
+              mealType={meal.mealType}
+              items={meal.items}
+              time={meal.time}
+              onRateClick={handleRateClick}
+            />
+          ))}
+        </div>
+      )}
 
       {/* Give Dish Feedback Banner */}
       <div className="card bg-gradient-to-r from-surface-muted via-white to-amber-50/50 flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-5">

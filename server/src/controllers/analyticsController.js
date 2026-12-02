@@ -1,119 +1,174 @@
 import { supabase, isSupabaseConfigured } from "../config/supabase.js";
 
+const WEEK_DAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+const ORDERED_DAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
+
 export const getAnalyticsSummary = async (req, res) => {
-  if (isSupabaseConfigured() && supabase) {
-    try {
-      // 1. Fetch feedbacks count and avg rating
-      const { data: feedbacks } = await supabase.from("feedbacks").select("rating, food_name, meal_type");
-      const { data: complaints } = await supabase.from("complaints").select("status, category");
-      const { data: suggestions } = await supabase.from("suggestions").select("id, status");
-
-      const totalFeedbackCount = feedbacks ? feedbacks.length : 542;
-      const averageRating = feedbacks && feedbacks.length > 0
-        ? Number((feedbacks.reduce((acc, f) => acc + f.rating, 0) / feedbacks.length).toFixed(2))
-        : 4.35;
-
-      const totalComplaints = complaints ? complaints.length : 28;
-      const resolvedComplaints = complaints ? complaints.filter(c => c.status === "Resolved" || c.status === "Closed").length : 25;
-      const pendingComplaints = totalComplaints - resolvedComplaints;
-      const complaintResolutionRate = totalComplaints > 0 
-        ? `${((resolvedComplaints / totalComplaints) * 100).toFixed(1)}%` 
-        : "94.2%";
-
-      const activeSuggestions = suggestions ? suggestions.length : 14;
-
-      return res.status(200).json({
-        success: true,
-        data: {
-          overview: {
-            averageRating,
-            totalFeedbackCount,
-            participationRate: "68.4%", // target PRD rate
-            complaintResolutionRate,
-            totalComplaints,
-            pendingComplaints,
-            resolvedComplaints,
-            activeSuggestions,
-          },
-          topFoodItems: [
-            { name: "Chole Bhature", rating: 4.9, totalVotes: 184, category: "Lunch" },
-            { name: "Butter Chicken", rating: 4.9, totalVotes: 172, category: "Dinner" },
-            { name: "Rajma Chawal", rating: 4.8, totalVotes: 210, category: "Lunch" },
-            { name: "Pav Bhaji", rating: 4.8, totalVotes: 145, category: "Snacks" },
-            { name: "Paneer Butter Masala", rating: 4.7, totalVotes: 195, category: "Dinner" },
-          ],
-          bottomFoodItems: [
-            { name: "Mix Veg Sabzi", rating: 3.2, totalVotes: 88, category: "Dinner", primaryComplaint: "Oily & Lack of Flavor" },
-            { name: "Bread Pakoda", rating: 3.5, totalVotes: 74, category: "Snacks", primaryComplaint: "Cold & Soggy" },
-            { name: "Kadhi Pakoda", rating: 3.8, totalVotes: 92, category: "Lunch", primaryComplaint: "Excessive Salt" },
-          ],
-          weeklyRatingTrend: [
-            { day: "Mon", rating: 4.5, feedbackCount: 82 },
-            { day: "Tue", rating: 4.0, feedbackCount: 75 },
-            { day: "Wed", rating: 4.8, feedbackCount: 96 },
-            { day: "Thu", rating: 4.2, feedbackCount: 78 },
-            { day: "Fri", rating: 4.4, feedbackCount: 84 },
-            { day: "Sat", rating: 4.6, feedbackCount: 90 },
-            { day: "Sun", rating: 4.9, feedbackCount: 110 },
-          ],
-          complaintsByCategory: [
-            { category: "Food Quality", count: 12, resolved: 11 },
-            { category: "Hygiene", count: 7, resolved: 7 },
-            { category: "Quantity", count: 5, resolved: 4 },
-            { category: "Staff Behavior", count: 2, resolved: 2 },
-            { category: "Timing", count: 2, resolved: 1 },
-          ],
-        },
-      });
-    } catch (err) {
-      console.warn("Analytics calculation fallback:", err.message);
-    }
+  if (!isSupabaseConfigured() || !supabase) {
+    return res.status(503).json({
+      success: false,
+      message: "Supabase database is not configured.",
+    });
   }
 
-  // Fallback mock analytics
-  const analyticsData = {
-    overview: {
-      averageRating: 4.35,
-      totalFeedbackCount: 542,
-      participationRate: "68.4%", // >= 60% PRD target
-      complaintResolutionRate: "94.2%", // >= 90% PRD target
-      totalComplaints: 28,
-      pendingComplaints: 3,
-      resolvedComplaints: 25,
-      activeSuggestions: 14,
-    },
-    topFoodItems: [
-      { name: "Chole Bhature", rating: 4.9, totalVotes: 184, category: "Lunch" },
-      { name: "Butter Chicken", rating: 4.9, totalVotes: 172, category: "Dinner" },
-      { name: "Rajma Chawal", rating: 4.8, totalVotes: 210, category: "Lunch" },
-      { name: "Pav Bhaji", rating: 4.8, totalVotes: 145, category: "Snacks" },
-      { name: "Paneer Butter Masala", rating: 4.7, totalVotes: 195, category: "Dinner" },
-    ],
-    bottomFoodItems: [
-      { name: "Mix Veg Sabzi", rating: 3.2, totalVotes: 88, category: "Dinner", primaryComplaint: "Oily & Lack of Flavor" },
-      { name: "Bread Pakoda", rating: 3.5, totalVotes: 74, category: "Snacks", primaryComplaint: "Cold & Soggy" },
-      { name: "Kadhi Pakoda", rating: 3.8, totalVotes: 92, category: "Lunch", primaryComplaint: "Excessive Salt" },
-    ],
-    weeklyRatingTrend: [
-      { day: "Mon", rating: 4.5, feedbackCount: 82 },
-      { day: "Tue", rating: 4.0, feedbackCount: 75 },
-      { day: "Wed", rating: 4.8, feedbackCount: 96 },
-      { day: "Thu", rating: 4.2, feedbackCount: 78 },
-      { day: "Fri", rating: 4.4, feedbackCount: 84 },
-      { day: "Sat", rating: 4.6, feedbackCount: 90 },
-      { day: "Sun", rating: 4.9, feedbackCount: 110 },
-    ],
-    complaintsByCategory: [
-      { category: "Food Quality", count: 12, resolved: 11 },
-      { category: "Hygiene", count: 7, resolved: 7 },
-      { category: "Quantity", count: 5, resolved: 4 },
-      { category: "Staff Behavior", count: 2, resolved: 2 },
-      { category: "Timing", count: 2, resolved: 1 },
-    ],
-  };
+  try {
+    const [
+      { data: feedbacks = [], error: fbErr },
+      { data: complaints = [], error: cmpErr },
+      { data: suggestions = [], error: sugErr },
+      { data: users = [], error: usrErr },
+    ] = await Promise.all([
+      supabase.from("feedbacks").select("user_id, rating, food_name, meal_type, date, created_at"),
+      supabase
+        .from("complaints")
+        .select("id, title, category, priority, status, student_name, is_anonymous, created_at")
+        .order("created_at", { ascending: false }),
+      supabase.from("suggestions").select("id, status"),
+      supabase.from("users").select("id, role"),
+    ]);
 
-  return res.status(200).json({
-    success: true,
-    data: analyticsData,
-  });
+    if (fbErr || cmpErr || sugErr || usrErr) {
+      const errMsg = fbErr?.message || cmpErr?.message || sugErr?.message || usrErr?.message;
+      return res.status(500).json({ success: false, message: `Analytics query failed: ${errMsg}` });
+    }
+
+    const today = new Date().toISOString().split("T")[0];
+    const totalStudents = users.filter((u) => u.role !== "admin").length;
+    const totalFeedbackCount = feedbacks.length;
+    const todayFeedbacks = feedbacks.filter((f) => {
+      const fbDate = f.date || (f.created_at ? f.created_at.split("T")[0] : "");
+      return fbDate === today;
+    });
+    const todayFeedbackCount = todayFeedbacks.length;
+    const todayUniqueParticipants = new Set(todayFeedbacks.map((f) => f.user_id).filter(Boolean)).size;
+
+    const averageRating =
+      totalFeedbackCount > 0
+        ? Number((feedbacks.reduce((acc, f) => acc + Number(f.rating || 0), 0) / totalFeedbackCount).toFixed(2))
+        : 0;
+
+    const uniqueReviewers = new Set(feedbacks.map((f) => f.user_id).filter(Boolean)).size;
+    const participationPct =
+      totalStudents > 0 ? Math.min(100, (uniqueReviewers / totalStudents) * 100) : 0;
+    const participationRate = `${participationPct.toFixed(1)}%`;
+
+    const totalComplaints = complaints.length;
+    const resolvedComplaints = complaints.filter(
+      (c) => c.status === "Resolved" || c.status === "Closed"
+    ).length;
+    const pendingComplaints = totalComplaints - resolvedComplaints;
+    const complaintResolutionRate =
+      totalComplaints > 0
+        ? `${((resolvedComplaints / totalComplaints) * 100).toFixed(1)}%`
+        : "0.0%";
+
+    const activeSuggestions = suggestions.length;
+
+    // Group feedbacks by dish name
+    const foodMap = new Map();
+    for (const fb of feedbacks) {
+      const name = fb.food_name || "Unknown Dish";
+      const existing = foodMap.get(name) || {
+        name,
+        category: fb.meal_type || "General",
+        sum: 0,
+        totalVotes: 0,
+      };
+      existing.sum += Number(fb.rating || 0);
+      existing.totalVotes += 1;
+      foodMap.set(name, existing);
+    }
+
+    const foodRatings = Array.from(foodMap.values())
+      .map((item) => {
+        const avg = Number((item.sum / item.totalVotes).toFixed(2));
+        return {
+          name: item.name,
+          category: item.category,
+          rating: avg,
+          avgRating: avg,
+          totalVotes: item.totalVotes,
+        };
+      })
+      .sort((a, b) => b.avgRating - a.avgRating || b.totalVotes - a.totalVotes);
+
+    const topFoodItems = foodRatings.slice(0, 5);
+    const bottomFoodItems = [...foodRatings]
+      .sort((a, b) => a.avgRating - b.avgRating || b.totalVotes - a.totalVotes)
+      .slice(0, 3);
+
+    // Group feedbacks by day of week
+    const dayMap = new Map(ORDERED_DAYS.map((d) => [d, { day: d, sum: 0, feedbackCount: 0 }]));
+    for (const fb of feedbacks) {
+      const dt = fb.date || fb.created_at;
+      if (!dt) continue;
+      const dayLabel = WEEK_DAYS[new Date(dt).getDay()];
+      const entry = dayMap.get(dayLabel);
+      if (entry) {
+        entry.sum += Number(fb.rating || 0);
+        entry.feedbackCount += 1;
+      }
+    }
+    const weeklyRatingTrend = ORDERED_DAYS.map((d) => {
+      const entry = dayMap.get(d);
+      return {
+        day: d,
+        rating: entry.feedbackCount > 0 ? Number((entry.sum / entry.feedbackCount).toFixed(2)) : 0,
+        feedbackCount: entry.feedbackCount,
+      };
+    });
+
+    // Group complaints by category
+    const categoryMap = new Map();
+    for (const c of complaints) {
+      const cat = c.category || "Other";
+      const entry = categoryMap.get(cat) || { category: cat, count: 0, resolved: 0 };
+      entry.count += 1;
+      if (c.status === "Resolved" || c.status === "Closed") {
+        entry.resolved += 1;
+      }
+      categoryMap.set(cat, entry);
+    }
+    const complaintsByCategory = Array.from(categoryMap.values()).sort((a, b) => b.count - a.count);
+
+    const recentComplaints = complaints.slice(0, 5).map((c) => ({
+      id: c.id,
+      title: c.title,
+      category: c.category,
+      priority: c.priority,
+      status: c.status,
+      studentName: c.is_anonymous ? "Anonymous Student" : c.student_name,
+      createdAt: c.created_at,
+    }));
+
+    return res.status(200).json({
+      success: true,
+      data: {
+        overview: {
+          totalStudents,
+          averageRating,
+          totalFeedbackCount,
+          todayFeedbackCount,
+          todayUniqueParticipants,
+          participationRate,
+          participationPct: Number(participationPct.toFixed(1)),
+          complaintResolutionRate,
+          totalComplaints,
+          pendingComplaints,
+          resolvedComplaints,
+          activeSuggestions,
+          popularFood: topFoodItems[0]?.name || "No ratings yet",
+          leastRatedFood: bottomFoodItems[0]?.name || "No ratings yet",
+        },
+        foodRatings,
+        topFoodItems,
+        bottomFoodItems,
+        weeklyRatingTrend,
+        complaintsByCategory,
+        recentComplaints,
+      },
+    });
+  } catch (err) {
+    return res.status(500).json({ success: false, message: err.message });
+  }
 };

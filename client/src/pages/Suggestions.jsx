@@ -1,7 +1,7 @@
 import { useState, useEffect } from "react";
-import { Plus, UserCheck, Lightbulb, Sparkles } from "lucide-react";
+import { Plus, Lightbulb, AlertCircle } from "lucide-react";
 import FoodSuggestion from "../components/FoodSuggestion";
-import { mockSuggestions } from "../services/mockData";
+import { CardSkeleton } from "../components/LoadingSkeleton";
 import { suggestionsApi } from "../services/api";
 import { useAuth } from "../hooks/useAuth";
 import { useToast } from "../context/ToastContext";
@@ -11,8 +11,10 @@ const categories = ["Breakfast", "Lunch", "Snacks", "Dinner", "Special Meal"];
 export default function Suggestions() {
   const { user } = useAuth();
   const toast = useToast();
-  
+
   const [suggestions, setSuggestions] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState("");
   const [showForm, setShowForm] = useState(false);
   const [form, setForm] = useState({ title: "", category: categories[2], dietary: "Veg", description: "" });
   const [error, setError] = useState("");
@@ -24,12 +26,14 @@ export default function Suggestions() {
         const res = await suggestionsApi.list();
         if (res?.data) {
           setSuggestions(res.data);
-          return;
+        } else {
+          setLoadError("Unable to load suggestions.");
         }
       } catch (err) {
-        // fallback
+        setLoadError(err?.message || "Failed to connect to server.");
+      } finally {
+        setLoading(false);
       }
-      setSuggestions(mockSuggestions);
     };
 
     fetchSuggestions();
@@ -178,14 +182,32 @@ export default function Suggestions() {
 
       {/* Suggestions Feed */}
       <div className="space-y-4">
-        {sorted.map((s) => (
-          <FoodSuggestion
-            key={s.id || s._id}
-            suggestion={s}
-            currentUserId={currentUserId}
-            onVote={handleVote}
-          />
-        ))}
+        {loading ? (
+          <>
+            <CardSkeleton rows={2} />
+            <CardSkeleton rows={2} />
+          </>
+        ) : loadError ? (
+          <div className="card bg-rose-50/70 border-rose-200 text-rose-800 text-sm font-medium flex items-center gap-2.5">
+            <AlertCircle size={18} className="shrink-0" />
+            <span>{loadError}</span>
+          </div>
+        ) : sorted.length === 0 ? (
+          <div className="card text-center py-12 space-y-2 bg-white">
+            <Lightbulb size={36} className="mx-auto text-amber-500/80" />
+            <p className="font-bold text-ink-primary text-sm">No food suggestions yet.</p>
+            <p className="text-xs text-ink-secondary">Be the first student to suggest a new dish for the mess menu!</p>
+          </div>
+        ) : (
+          sorted.map((s) => (
+            <FoodSuggestion
+              key={s.id || s._id}
+              suggestion={s}
+              currentUserId={currentUserId}
+              onVote={handleVote}
+            />
+          ))
+        )}
       </div>
     </div>
   );

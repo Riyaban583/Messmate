@@ -16,24 +16,18 @@ export const protect = (req, res, next) => {
   }
 
   try {
-    if (token === "mock-jwt-token-2026") {
-      req.user = {
-        id: "user-student-1",
-        email: "student@hostel.edu",
-        role: "student",
-        name: "Aarav Sharma",
-      };
-      return next();
-    }
-
     const secret = process.env.JWT_SECRET || "messmate_default_secure_secret_2026_key";
     const decoded = jwt.verify(token, secret);
     req.user = decoded;
     next();
   } catch (err) {
+    const message =
+      err.name === "TokenExpiredError"
+        ? "Your session has expired. Please log in again."
+        : "Invalid authentication token. Please log in again.";
     return res.status(401).json({
       success: false,
-      message: "Session expired or invalid token. Please log in again.",
+      message,
     });
   }
 };

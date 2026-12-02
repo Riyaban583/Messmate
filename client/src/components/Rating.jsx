@@ -2,18 +2,17 @@ import { useState } from "react";
 import { Star } from "lucide-react";
 
 const ratingLabels = {
-  1: "Poor 😞",
-  2: "Fair 😐",
-  3: "Good 🙂",
-  4: "Very Good 😊",
-  5: "Excellent 🤩",
+  1: "Poor",
+  2: "Fair",
+  3: "Good",
+  4: "Very Good",
+  5: "Excellent",
 };
 
 export default function Rating({ value = 0, onChange, readOnly = false, size = 22, showLabel = true }) {
   const [hovered, setHovered] = useState(0);
   const display = hovered || value;
 
-  // Semantic color according to design.md §1
   const getStarColor = (val) => {
     if (val >= 4) return "text-emerald-500 fill-emerald-400";
     if (val >= 2.5) return "text-amber-400 fill-amber-400";
@@ -42,7 +41,7 @@ export default function Rating({ value = 0, onChange, readOnly = false, size = 2
               onMouseLeave={() => !readOnly && setHovered(0)}
               onClick={() => !readOnly && onChange?.(n)}
               className={`transition-all duration-150 ${
-                readOnly ? "cursor-default" : "cursor-pointer hover:scale-125 active:scale-95"
+                readOnly ? "cursor-default" : "cursor-pointer hover:scale-110 active:scale-95"
               }`}
             >
               <Star
@@ -57,8 +56,8 @@ export default function Rating({ value = 0, onChange, readOnly = false, size = 2
       </div>
 
       {showLabel && (
-        <span className={`text-xs font-bold px-2.5 py-1 rounded-full border shadow-2xs transition-colors ${getLabelBadge(display)}`}>
-          {display > 0 ? ratingLabels[display] || `${display}/5` : "Tap to Rate"}
+        <span className={`text-xs font-semibold px-2.5 py-0.5 rounded-full border transition-colors ${getLabelBadge(display)}`}>
+          {display > 0 ? ratingLabels[display] || `${display}/5` : "Select Rating"}
         </span>
       )}
     </div>
