@@ -1,10 +1,15 @@
 import axios from "axios";
 
-const baseURL =
-  import.meta.env.VITE_API_BASE_URL ||
-  (import.meta.env.MODE === "production"
+const configuredBaseURL = import.meta.env.VITE_API_BASE_URL?.trim().replace(/\/+$/, "");
+const defaultBaseURL =
+  import.meta.env.MODE === "production"
     ? "https://messmate-1-b4ra.onrender.com/api"
-    : "/api");
+    : "/api";
+const baseURL = configuredBaseURL
+  ? /\/api$/.test(configuredBaseURL)
+    ? configuredBaseURL
+    : `${configuredBaseURL}/api`
+  : defaultBaseURL;
 
 const api = axios.create({
   baseURL,

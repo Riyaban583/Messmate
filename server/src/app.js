@@ -78,6 +78,9 @@ app.get("/api/health", (req, res) => {
 
 // Route mounts
 app.use("/api/auth", authRoutes);
+// Backward-compatible mount for clients configured with the server origin
+// instead of the /api base path.
+app.use("/auth", authRoutes);
 app.use("/api/menu", menuRoutes);
 app.use("/api/feedback", feedbackRoutes);
 app.use("/api/complaints", complaintRoutes);
