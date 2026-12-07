@@ -15,70 +15,223 @@ const fallbackWeeklyMenu = () => ({
     day: "Monday",
     isPublished: true,
     meals: {
-      breakfast: { time: "7:30 AM - 9:30 AM", items: [{ name: "Roti, Butter & Curd", dietary: "Veg", rating: 4.4, calories: 300 }, { name: "Poha / Upma", dietary: "Veg", rating: 4.2, calories: 260 }] },
-      lunch: { time: "12:30 PM - 2:30 PM", items: [{ name: "Dal Chawal", dietary: "Veg", rating: 4.3, calories: 420 }, { name: "Sabzi & Roti", dietary: "Veg", rating: 4.2, calories: 340 }] },
-      snacks: { time: "5:00 PM - 6:00 PM", items: [{ name: "Kachori / Pakoda", dietary: "Veg", rating: 4.3, calories: 260 }] },
-      dinner: { time: "7:30 PM - 9:30 PM", items: [{ name: "Fried Rice", dietary: "Veg", rating: 4.4, calories: 390 }, { name: "Green Chutney", dietary: "Veg", rating: 4.1, calories: 40 }] },
+      breakfast: {
+        time: "7:30 AM - 9:30 AM",
+        items: [
+          { name: "Pasta / Upma", dietary: "Veg", rating: 4.3, calories: 280 },
+          { name: "Banana / 2 Orange", dietary: "Veg", rating: 4.5, calories: 110 },
+        ],
+      },
+      lunch: {
+        time: "12:30 PM - 2:30 PM",
+        items: [
+          { name: "Roti", dietary: "Veg", rating: 4.3, calories: 180 },
+          { name: "Chawal", dietary: "Veg", rating: 4.2, calories: 210 },
+          { name: "Dahi", dietary: "Veg", rating: 4.4, calories: 120 },
+          { name: "Kadhi Pakoda", dietary: "Veg", rating: 4.5, calories: 340 },
+          { name: "Mooli Sabzi Bhujia", dietary: "Veg", rating: 4.1, calories: 160 },
+        ],
+      },
+      snacks: { time: "5:00 PM - 6:00 PM", items: [] },
+      dinner: {
+        time: "7:30 PM - 9:30 PM",
+        items: [
+          { name: "Aloo Chole", dietary: "Veg", rating: 4.5, calories: 320 },
+          { name: "Puri", dietary: "Veg", rating: 4.4, calories: 310 },
+          { name: "Achari Pyaz", dietary: "Veg", rating: 4.2, calories: 60 },
+          { name: "Fried Mirch", dietary: "Veg", rating: 4.1, calories: 40 },
+          { name: "Fryums", dietary: "Veg", rating: 4.3, calories: 120 },
+          { name: "Kheer", dietary: "Special", rating: 4.8, calories: 220 },
+        ],
+      },
     },
   },
   Tuesday: {
     day: "Tuesday",
     isPublished: true,
     meals: {
-      breakfast: { time: "7:30 AM - 9:30 AM", items: [{ name: "Semolina / Suji Halwa", dietary: "Veg", rating: 4.2, calories: 280 }, { name: "Chana & Tea", dietary: "Veg", rating: 4.1, calories: 150 }] },
-      lunch: { time: "12:30 PM - 2:30 PM", items: [{ name: "Dal Fry & Rice", dietary: "Veg", rating: 4.3, calories: 390 }, { name: "Aloo Gobi", dietary: "Veg", rating: 4.1, calories: 260 }] },
-      snacks: { time: "5:00 PM - 6:00 PM", items: [{ name: "Samosa", dietary: "Veg", rating: 4.5, calories: 240 }] },
-      dinner: { time: "7:30 PM - 9:30 PM", items: [{ name: "Mix Veg", dietary: "Veg", rating: 4.2, calories: 280 }, { name: "Dal Makhani & Roti", dietary: "Veg", rating: 4.5, calories: 430 }] },
+      breakfast: {
+        time: "7:30 AM - 9:30 AM",
+        items: [
+          { name: "Samosa / Dal Kachori (2 Pcs)", dietary: "Veg", rating: 4.6, calories: 360 },
+          { name: "Red & Green Chutney", dietary: "Veg", rating: 4.3, calories: 50 },
+        ],
+      },
+      lunch: {
+        time: "12:30 PM - 2:30 PM",
+        items: [
+          { name: "Aloo Methi", dietary: "Veg", rating: 4.2, calories: 240 },
+          { name: "Mix Dal", dietary: "Veg", rating: 4.3, calories: 220 },
+          { name: "Chawal", dietary: "Veg", rating: 4.2, calories: 210 },
+          { name: "Chaach", dietary: "Veg", rating: 4.5, calories: 80 },
+        ],
+      },
+      snacks: {
+        time: "5:00 PM - 6:00 PM",
+        items: [{ name: "Bhel Puri", dietary: "Special", rating: 4.7, calories: 240 }],
+      },
+      dinner: {
+        time: "7:30 PM - 9:30 PM",
+        items: [
+          { name: "Malai Kofta", dietary: "Special", rating: 4.7, calories: 410 },
+          { name: "Jeera Rice", dietary: "Veg", rating: 4.4, calories: 250 },
+          { name: "Moong Masoor Dal", dietary: "Veg", rating: 4.2, calories: 210 },
+        ],
+      },
     },
   },
   Wednesday: {
     day: "Wednesday",
     isPublished: true,
     meals: {
-      breakfast: { time: "7:30 AM - 9:30 AM", items: [{ name: "Mix Veg Cheela", dietary: "Veg", rating: 4.3, calories: 280 }, { name: "Tea", dietary: "Veg", rating: 4.0, calories: 80 }] },
-      lunch: { time: "12:30 PM - 2:30 PM", items: [{ name: "Veg Fried Rice", dietary: "Veg", rating: 4.4, calories: 400 }, { name: "Dal & Roti", dietary: "Veg", rating: 4.2, calories: 330 }] },
-      snacks: { time: "5:00 PM - 6:00 PM", items: [{ name: "Bread Pakoda", dietary: "Veg", rating: 4.2, calories: 250 }] },
-      dinner: { time: "7:30 PM - 9:30 PM", items: [{ name: "Mix Veg", dietary: "Veg", rating: 4.2, calories: 290 }, { name: "Dal + Rice", dietary: "Veg", rating: 4.3, calories: 380 }, { name: "Gajar Halwa", dietary: "Special", rating: 4.7, calories: 220 }] },
+      breakfast: {
+        time: "7:30 AM - 9:30 AM",
+        items: [{ name: "Paratha (Pyaz / Gobi)", dietary: "Veg", rating: 4.5, calories: 340 }],
+      },
+      lunch: {
+        time: "12:30 PM - 2:30 PM",
+        items: [
+          { name: "Aloo Pyaz (Green)", dietary: "Veg", rating: 4.2, calories: 250 },
+          { name: "Mix Dal", dietary: "Veg", rating: 4.3, calories: 220 },
+          { name: "Veg Raita", dietary: "Veg", rating: 4.4, calories: 130 },
+          { name: "Chawal", dietary: "Veg", rating: 4.2, calories: 210 },
+        ],
+      },
+      snacks: { time: "5:00 PM - 6:00 PM", items: [] },
+      dinner: {
+        time: "7:30 PM - 9:30 PM",
+        items: [
+          { name: "Mix Veg", dietary: "Veg", rating: 4.2, calories: 230 },
+          { name: "Dal Makhani", dietary: "Veg", rating: 4.7, calories: 340 },
+          { name: "Roti", dietary: "Veg", rating: 4.3, calories: 180 },
+          { name: "Fried Rice", dietary: "Veg", rating: 4.4, calories: 310 },
+          { name: "Gajar Halwa", dietary: "Special", rating: 4.9, calories: 260 },
+        ],
+      },
     },
   },
   Thursday: {
     day: "Thursday",
     isPublished: true,
     meals: {
-      breakfast: { time: "7:30 AM - 9:30 AM", items: [{ name: "Aloo Poori", dietary: "Veg", rating: 4.5, calories: 410 }] },
-      lunch: { time: "12:30 PM - 2:30 PM", items: [{ name: "Rajma Masala", dietary: "Veg", rating: 4.5, calories: 420 }, { name: "Rice & Roti", dietary: "Veg", rating: 4.2, calories: 330 }] },
-      snacks: { time: "5:00 PM - 6:00 PM", items: [{ name: "Veg Cutlet & Tea", dietary: "Veg", rating: 4.1, calories: 230 }] },
-      dinner: { time: "7:30 PM - 9:30 PM", items: [{ name: "Shahi Paneer", dietary: "Veg", rating: 4.6, calories: 430 }, { name: "Roti & Rice", dietary: "Veg", rating: 4.2, calories: 320 }] },
+      breakfast: {
+        time: "7:30 AM - 9:30 AM",
+        items: [
+          { name: "Aloo Poori", dietary: "Veg", rating: 4.6, calories: 390 },
+          { name: "Sprouts", dietary: "Veg", rating: 4.3, calories: 140 },
+        ],
+      },
+      lunch: {
+        time: "12:30 PM - 2:30 PM",
+        items: [
+          { name: "Rajma", dietary: "Veg", rating: 4.7, calories: 310 },
+          { name: "Gobi (Patta / Phool)", dietary: "Veg", rating: 4.2, calories: 210 },
+          { name: "Tikki", dietary: "Veg", rating: 4.4, calories: 190 },
+          { name: "Chawal", dietary: "Veg", rating: 4.3, calories: 210 },
+        ],
+      },
+      snacks: { time: "5:00 PM - 6:00 PM", items: [] },
+      dinner: {
+        time: "7:30 PM - 9:30 PM",
+        items: [
+          { name: "Sarson ka Saag", dietary: "Special", rating: 4.7, calories: 280 },
+          { name: "Makke ki Roti", dietary: "Veg", rating: 4.6, calories: 260 },
+          { name: "Gud (Jaggery)", dietary: "Veg", rating: 4.5, calories: 90 },
+          { name: "Mix Dal", dietary: "Veg", rating: 4.3, calories: 220 },
+        ],
+      },
     },
   },
   Friday: {
     day: "Friday",
     isPublished: true,
     meals: {
-      breakfast: { time: "7:30 AM - 9:30 AM", items: [{ name: "Bread Pakoda", dietary: "Veg", rating: 4.3, calories: 290 }, { name: "Tea / Coffee", dietary: "Veg", rating: 4.1, calories: 85 }] },
-      lunch: { time: "12:30 PM - 2:30 PM", items: [{ name: "Tori / Lauki Sabzi", dietary: "Veg", rating: 4.0, calories: 270 }, { name: "Dal, Rice & Roti", dietary: "Veg", rating: 4.3, calories: 420 }] },
-      snacks: { time: "5:00 PM - 6:00 PM", items: [{ name: "Chips & Sandwich", dietary: "Veg", rating: 4.2, calories: 300 }] },
-      dinner: { time: "7:30 PM - 9:30 PM", items: [{ name: "Aloo Paratha", dietary: "Veg", rating: 4.4, calories: 360 }, { name: "Curd & Salad", dietary: "Veg", rating: 4.1, calories: 140 }] },
+      breakfast: {
+        time: "7:30 AM - 9:30 AM",
+        items: [
+          { name: "Fried Idli", dietary: "Veg", rating: 4.4, calories: 270 },
+          { name: "Nariyal Chutney", dietary: "Veg", rating: 4.5, calories: 90 },
+        ],
+      },
+      lunch: {
+        time: "12:30 PM - 2:30 PM",
+        items: [
+          { name: "Chole Chawal", dietary: "Veg", rating: 4.7, calories: 420 },
+          { name: "Baingan Masala", dietary: "Veg", rating: 4.1, calories: 230 },
+          { name: "Chaach", dietary: "Veg", rating: 4.5, calories: 80 },
+          { name: "Roti", dietary: "Veg", rating: 4.3, calories: 180 },
+        ],
+      },
+      snacks: { time: "5:00 PM - 6:00 PM", items: [] },
+      dinner: {
+        time: "7:30 PM - 9:30 PM",
+        items: [
+          { name: "Aloo Paratha", dietary: "Veg", rating: 4.6, calories: 350 },
+          { name: "Tamatar Pyaz Chutney", dietary: "Veg", rating: 4.3, calories: 70 },
+          { name: "Dahi", dietary: "Veg", rating: 4.4, calories: 120 },
+          { name: "Hari Chutney", dietary: "Veg", rating: 4.2, calories: 40 },
+          { name: "Fried Rice", dietary: "Veg", rating: 4.4, calories: 300 },
+        ],
+      },
     },
   },
   Saturday: {
     day: "Saturday",
     isPublished: true,
     meals: {
-      breakfast: { time: "7:30 AM - 9:30 AM", items: [{ name: "Poha / Upma", dietary: "Veg", rating: 4.2, calories: 260 }] },
-      lunch: { time: "12:30 PM - 2:30 PM", items: [{ name: "Kadhi Pakoda", dietary: "Veg", rating: 4.3, calories: 380 }, { name: "Rice & Roti", dietary: "Veg", rating: 4.1, calories: 320 }] },
-      snacks: { time: "5:00 PM - 6:00 PM", items: [{ name: "Maggi & Tea", dietary: "Veg", rating: 4.5, calories: 340 }] },
-      dinner: { time: "7:30 PM - 9:30 PM", items: [{ name: "Kadai Paneer", dietary: "Veg", rating: 4.6, calories: 430 }, { name: "Jeera Rice", dietary: "Veg", rating: 4.2, calories: 300 }] },
+      breakfast: {
+        time: "7:30 AM - 9:30 AM",
+        items: [{ name: "Cheela", dietary: "Veg", rating: 4.4, calories: 260 }],
+      },
+      lunch: {
+        time: "12:30 PM - 2:30 PM",
+        items: [
+          { name: "Methi Paratha", dietary: "Veg", rating: 4.4, calories: 310 },
+          { name: "Dahi", dietary: "Veg", rating: 4.3, calories: 120 },
+          { name: "Matar Pyaz Shimla Mirch", dietary: "Veg", rating: 4.2, calories: 220 },
+          { name: "Sauce", dietary: "Veg", rating: 4.0, calories: 40 },
+          { name: "Fried Rice", dietary: "Veg", rating: 4.4, calories: 300 },
+        ],
+      },
+      snacks: { time: "5:00 PM - 6:00 PM", items: [] },
+      dinner: {
+        time: "7:30 PM - 9:30 PM",
+        items: [
+          { name: "Kadai Paneer", dietary: "Special", rating: 4.8, calories: 410 },
+          { name: "Tuar Dal", dietary: "Veg", rating: 4.3, calories: 210 },
+          { name: "Veg Biryani", dietary: "Veg", rating: 4.6, calories: 380 },
+          { name: "Jalebi", dietary: "Special", rating: 4.8, calories: 240 },
+        ],
+      },
     },
   },
   Sunday: {
     day: "Sunday",
     isPublished: true,
     meals: {
-      breakfast: { time: "7:30 AM - 9:30 AM", items: [{ name: "Chole / Chole Bhature", dietary: "Special", rating: 4.7, calories: 470 }] },
-      lunch: { time: "12:30 PM - 2:30 PM", items: [{ name: "Pav Bhaji", dietary: "Veg", rating: 4.8, calories: 400 }, { name: "Green Chutney & Chutney", dietary: "Veg", rating: 4.2, calories: 50 }, { name: "Achar", dietary: "Veg", rating: 4.0, calories: 20 }] },
-      snacks: { time: "5:00 PM - 6:00 PM", items: [{ name: "Noodles / Snacks", dietary: "Veg", rating: 4.3, calories: 260 }] },
-      dinner: { time: "7:30 PM - 9:30 PM", items: [{ name: "Gajar Matar", dietary: "Veg", rating: 4.3, calories: 280 }, { name: "Dal & Roti", dietary: "Veg", rating: 4.2, calories: 340 }] },
+      breakfast: {
+        time: "7:30 AM - 9:30 AM",
+        items: [{ name: "Poha", dietary: "Veg", rating: 4.5, calories: 260 }],
+      },
+      lunch: {
+        time: "12:30 PM - 2:30 PM",
+        items: [
+          { name: "Week 1: Pav Bhaji + Chowmein / Sweet Corn + Chocolate Pastry", dietary: "Special", rating: 4.9, calories: 520 },
+          { name: "Week 2: Idli + Dosa + Sambar + Nariyal Chutney + Jam Roll (Pink)", dietary: "Special", rating: 4.8, calories: 480 },
+          { name: "Week 3: Dal + Baati + Churma + Lehsun Chutney + Chaach + Fried Rice", dietary: "Special", rating: 4.9, calories: 560 },
+          { name: "Week 4: Chole Bhature + Aloo Tikki + Rasgulla", dietary: "Special", rating: 4.9, calories: 540 },
+        ],
+      },
+      snacks: { time: "5:00 PM - 6:00 PM", items: [] },
+      dinner: {
+        time: "7:30 PM - 9:30 PM",
+        items: [
+          { name: "Gajar Matar", dietary: "Veg", rating: 4.3, calories: 220 },
+          { name: "Namkeen Chawal", dietary: "Veg", rating: 4.4, calories: 280 },
+          { name: "Chane ki Dal", dietary: "Veg", rating: 4.3, calories: 230 },
+          { name: "Roti", dietary: "Veg", rating: 4.2, calories: 180 },
+        ],
+      },
     },
   },
 });
@@ -102,16 +255,7 @@ export const getTodayMenu = async (req, res) => {
   const todayName = DAY_NAMES[new Date().getDay()];
 
   if (!isSupabaseConfigured() || !supabase) {
-    const fallback = fallbackWeeklyMenu()[todayName];
-    return res.status(200).json({
-      success: true,
-      data: {
-        day: todayName,
-        date: new Date().toISOString().split("T")[0],
-        isPublished: true,
-        meals: fallback.meals,
-      },
-    });
+    return res.status(503).json({ success: false, message: "Supabase database is not configured." });
   }
 
   const { data: menuRow, error } = await supabase
@@ -139,10 +283,7 @@ export const getTodayMenu = async (req, res) => {
 
 export const getWeeklyMenu = async (req, res) => {
   if (!isSupabaseConfigured() || !supabase) {
-    return res.status(200).json({
-      success: true,
-      data: fallbackWeeklyMenu(),
-    });
+    return res.status(503).json({ success: false, message: "Supabase database is not configured." });
   }
 
   const includeUnpublished = req.query.includeUnpublished === "true";
@@ -214,8 +355,8 @@ export const updateMenu = async (req, res) => {
     typeof isPublished === "boolean"
       ? isPublished
       : existingRow?.is_published !== undefined
-      ? existingRow.is_published
-      : true;
+        ? existingRow.is_published
+        : true;
 
   const { data, error } = await supabase
     .from("menus")
