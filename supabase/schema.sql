@@ -124,16 +124,6 @@ ALTER TABLE public.complaints ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.suggestions ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.food_items ENABLE ROW LEVEL SECURITY;
 
-<<<<<<< HEAD
-DROP POLICY IF EXISTS "Public Read Access Menus" ON public.menus;
-DROP POLICY IF EXISTS "Public All Access Menus" ON public.menus;
-DROP POLICY IF EXISTS "Public Read Access Users" ON public.users;
-DROP POLICY IF EXISTS "Public All Access Users" ON public.users;
-DROP POLICY IF EXISTS "Public All Access Feedbacks" ON public.feedbacks;
-DROP POLICY IF EXISTS "Public All Access Complaints" ON public.complaints;
-DROP POLICY IF EXISTS "Public All Access Suggestions" ON public.suggestions;
-DROP POLICY IF EXISTS "Public All Access Food Items" ON public.food_items;
-=======
 -- Permissive public policies for API backend access
 DROP POLICY IF EXISTS "Public Read Access Menus" ON public.menus;
 DROP POLICY IF EXISTS "Public All Access Menus" ON public.menus;
@@ -156,8 +146,6 @@ CREATE POLICY "Public All Access Suggestions" ON public.suggestions FOR ALL USIN
 
 DROP POLICY IF EXISTS "Public All Access Food Items" ON public.food_items;
 CREATE POLICY "Public All Access Food Items" ON public.food_items FOR ALL USING (true) WITH CHECK (true);
-
->>>>>>> bf82205 (Changes the Database)
 
 -- --------------------------------------------------------------------
 -- SEED DATA SETUP

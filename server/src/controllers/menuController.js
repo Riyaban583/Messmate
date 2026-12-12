@@ -151,16 +151,7 @@ export const getTodayMenu = async (req, res) => {
   const todayName = DAY_NAMES[new Date().getDay()];
 
   if (!isSupabaseConfigured() || !supabase) {
-    const fallback = fallbackWeeklyMenu()[todayName];
-    return res.status(200).json({
-      success: true,
-      data: {
-        day: todayName,
-        date: new Date().toISOString().split("T")[0],
-        isPublished: true,
-        meals: fallback.meals,
-      },
-    });
+    return res.status(503).json({ success: false, message: "Supabase database is not configured." });
   }
 
   const { data: menuRow, error } = await supabase
@@ -190,10 +181,7 @@ export const getTodayMenu = async (req, res) => {
 
 export const getWeeklyMenu = async (req, res) => {
   if (!isSupabaseConfigured() || !supabase) {
-    return res.status(200).json({
-      success: true,
-      data: fallbackWeeklyMenu(),
-    });
+    return res.status(503).json({ success: false, message: "Supabase database is not configured." });
   }
 
   const includeUnpublished = req.query.includeUnpublished === "true";
@@ -265,8 +253,8 @@ export const updateMenu = async (req, res) => {
     typeof isPublished === "boolean"
       ? isPublished
       : existingRow?.is_published !== undefined
-      ? existingRow.is_published
-      : true;
+        ? existingRow.is_published
+        : true;
 
   const { data, error } = await supabase
     .from("menus")
