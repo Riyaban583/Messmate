@@ -223,7 +223,11 @@ export default function Dashboard() {
             </p>
           ) : (
             <div className="grid sm:grid-cols-2 md:grid-cols-3 gap-3">
-              {activeMealData.items.map((item, idx) => (
+              {activeMealData.items.map((item, idx) => {
+                const ratingCount = Number(item.ratingCount ?? 0);
+                const rating = Number(item.avgRating);
+                const hasRatings = ratingCount > 0 && Number.isFinite(rating);
+                return (
                 <div
                   key={item.id || item._id || idx}
                   className="p-3.5 rounded-xl bg-surface-page/70 border border-border/70 hover:bg-white hover:border-primary/40 transition-colors"
@@ -235,10 +239,14 @@ export default function Dashboard() {
                     )}
                   </div>
                   <div className="flex items-center justify-between mt-3 pt-2 border-t border-border/50 text-xs text-ink-muted">
-                    <span className="flex items-center gap-1 text-amber-700 font-semibold">
-                      <Star size={12} className="fill-amber-400 text-amber-500" />
-                      {Number(item.avgRating || item.rating || 4.2).toFixed(1)}
-                    </span>
+                    {hasRatings ? (
+                      <span className="flex items-center gap-1 text-amber-700 font-semibold">
+                        <Star size={12} className="fill-amber-400 text-amber-500" />
+                        {rating.toFixed(1)} ({ratingCount})
+                      </span>
+                    ) : (
+                      <span>No ratings yet</span>
+                    )}
                     <div className="flex items-center gap-2">
                       {item.calories ? (
                         <span className="flex items-center gap-0.5 text-ink-secondary font-medium">
@@ -251,7 +259,8 @@ export default function Dashboard() {
                     </div>
                   </div>
                 </div>
-              ))}
+                );
+              })}
             </div>
           )}
 

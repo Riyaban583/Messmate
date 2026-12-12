@@ -23,7 +23,6 @@ const foodSchema = new mongoose.Schema(
     },
     avgRating: {
       type: Number,
-      default: 4.0,
       min: 1,
       max: 5,
     },

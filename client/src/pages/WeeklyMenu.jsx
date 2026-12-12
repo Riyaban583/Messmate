@@ -351,13 +351,19 @@ export default function WeeklyMenu() {
 
                             <div className="flex items-center justify-between border-t border-border/40 pt-2 mt-1">
                               <div className="flex items-center gap-1.5">
-                                <div className="flex items-center gap-1 text-amber-500 font-bold text-xs">
-                                  <Star size={14} className="fill-amber-400" />
-                                  <span>{item.avgRating ? item.avgRating.toFixed(1) : "4.0"}</span>
-                                </div>
-                                <span className="text-[11px] text-ink-muted">
-                                  ({item.ratingCount || 100}+ reviews)
-                                </span>
+                                {Number(item.ratingCount) > 0 && Number.isFinite(Number(item.avgRating)) ? (
+                                  <>
+                                    <div className="flex items-center gap-1 text-amber-500 font-bold text-xs">
+                                      <Star size={14} className="fill-amber-400" />
+                                      <span>{Number(item.avgRating).toFixed(1)}</span>
+                                    </div>
+                                    <span className="text-[11px] text-ink-muted">
+                                      ({Number(item.ratingCount)} reviews)
+                                    </span>
+                                  </>
+                                ) : (
+                                  <span className="text-[11px] text-ink-muted">No reviews yet</span>
+                                )}
                               </div>
 
                               <Link

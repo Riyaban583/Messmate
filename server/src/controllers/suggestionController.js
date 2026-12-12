@@ -67,8 +67,8 @@ export const submitSuggestion = async (req, res) => {
     category,
     dietary: dietary || "Veg",
     status: "Under Review",
-    upvotes: userId ? [userId] : [],
-    upvote_count: 1,
+    upvotes: [],
+    upvote_count: 0,
     admin_comment: "",
     created_at: new Date().toISOString(),
   };
