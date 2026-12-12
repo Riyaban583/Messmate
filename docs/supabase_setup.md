@@ -31,9 +31,14 @@ This guide provides step-by-step instructions to create your Supabase database a
 > - `users` (with pre-seeded demo accounts)
 > - `menus` (with all 7 days of weekly menus pre-seeded)
 > - `feedbacks`
-> - `complaints` (with initial ticket complaints)
-> - `suggestions` (with community suggestions)
+> - `complaints`
+> - `suggestions`
 > - `food_items`
+
+The setup no longer seeds ratings, feedback, complaints, or suggestions. For an existing
+database, run [`supabase/remove-demo-engagement.sql`](../supabase/remove-demo-engagement.sql)
+to remove the old sample menu ratings and known sample activity. It preserves all rows in
+`public.feedbacks`.
 
 ---
 

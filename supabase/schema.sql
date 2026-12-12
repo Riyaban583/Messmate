@@ -84,7 +84,7 @@ CREATE TABLE IF NOT EXISTS public.suggestions (
     dietary VARCHAR(50) DEFAULT 'Veg',
     status VARCHAR(50) DEFAULT 'Under Review' CHECK (status IN ('Under Review', 'Approved', 'Rejected')),
     upvotes TEXT[] DEFAULT ARRAY[]::TEXT[],
-    upvote_count INTEGER DEFAULT 1,
+    upvote_count INTEGER DEFAULT 0,
     admin_comment TEXT DEFAULT '',
     created_at TIMESTAMPTZ DEFAULT NOW()
 );
@@ -177,94 +177,82 @@ VALUES
 (
   'Monday', '2026-08-31',
   '{
-    "breakfast": {"time": "7:30 AM - 9:30 AM", "items": [{"name": "Aloo Paratha with Curd", "dietary": "Veg", "rating": 4.5, "calories": 340}, {"name": "Boiled Eggs / Omelette", "dietary": "Non-Veg", "rating": 4.2, "calories": 180}, {"name": "Tea & Coffee", "dietary": "Veg", "rating": 4.1, "calories": 80}]},
-    "lunch": {"time": "12:30 PM - 2:30 PM", "items": [{"name": "Rajma Chawal", "dietary": "Veg", "rating": 4.8, "calories": 450}, {"name": "Jeera Rice & Tandoori Roti", "dietary": "Veg", "rating": 4.4, "calories": 280}, {"name": "Mixed Veg Salad & Boondi Raita", "dietary": "Veg", "rating": 4.3, "calories": 120}]},
-    "snacks": {"time": "5:00 PM - 6:00 PM", "items": [{"name": "Samosa with Mint Chutney", "dietary": "Veg", "rating": 4.6, "calories": 250}, {"name": "Hot Masala Chai", "dietary": "Veg", "rating": 4.7, "calories": 90}]},
-    "dinner": {"time": "7:30 PM - 9:30 PM", "items": [{"name": "Paneer Butter Masala", "dietary": "Veg", "rating": 4.7, "calories": 420}, {"name": "Chicken Curry (Optional)", "dietary": "Non-Veg", "rating": 4.6, "calories": 480}, {"name": "Dal Tadka & Steamed Rice", "dietary": "Veg", "rating": 4.2, "calories": 310}, {"name": "Gulab Jamun", "dietary": "Special", "rating": 4.9, "calories": 220}]}
+    "breakfast": {"time": "7:30 AM - 9:30 AM", "items": [{"name": "Aloo Paratha with Curd", "dietary": "Veg", "calories": 340}, {"name": "Boiled Eggs / Omelette", "dietary": "Non-Veg", "calories": 180}, {"name": "Tea & Coffee", "dietary": "Veg", "calories": 80}]},
+    "lunch": {"time": "12:30 PM - 2:30 PM", "items": [{"name": "Rajma Chawal", "dietary": "Veg", "calories": 450}, {"name": "Jeera Rice & Tandoori Roti", "dietary": "Veg", "calories": 280}, {"name": "Mixed Veg Salad & Boondi Raita", "dietary": "Veg", "calories": 120}]},
+    "snacks": {"time": "5:00 PM - 6:00 PM", "items": [{"name": "Samosa with Mint Chutney", "dietary": "Veg", "calories": 250}, {"name": "Hot Masala Chai", "dietary": "Veg", "calories": 90}]},
+    "dinner": {"time": "7:30 PM - 9:30 PM", "items": [{"name": "Paneer Butter Masala", "dietary": "Veg", "calories": 420}, {"name": "Chicken Curry (Optional)", "dietary": "Non-Veg", "calories": 480}, {"name": "Dal Tadka & Steamed Rice", "dietary": "Veg", "calories": 310}, {"name": "Gulab Jamun", "dietary": "Special", "calories": 220}]}
   }'::jsonb, true
 ),
 (
   'Tuesday', '2026-09-01',
   '{
-    "breakfast": {"time": "7:30 AM - 9:30 AM", "items": [{"name": "Idli Sambar & Coconut Chutney", "dietary": "Veg", "rating": 4.3, "calories": 280}, {"name": "Vada", "dietary": "Veg", "rating": 4.1, "calories": 210}]},
-    "lunch": {"time": "12:30 PM - 2:30 PM", "items": [{"name": "Kadhi Pakoda", "dietary": "Veg", "rating": 4.0, "calories": 380}, {"name": "Aloo Gobi & Plain Paratha", "dietary": "Veg", "rating": 3.9, "calories": 320}]},
-    "snacks": {"time": "5:00 PM - 6:00 PM", "items": [{"name": "Bread Pakoda", "dietary": "Veg", "rating": 3.8, "calories": 290}, {"name": "Coffee", "dietary": "Veg", "rating": 4.0, "calories": 85}]},
-    "dinner": {"time": "7:30 PM - 9:30 PM", "items": [{"name": "Egg Curry / Malai Kofta", "dietary": "Non-Veg", "rating": 4.3, "calories": 390}, {"name": "Jeera Rice & Chapati", "dietary": "Veg", "rating": 4.1, "calories": 290}]}
+    "breakfast": {"time": "7:30 AM - 9:30 AM", "items": [{"name": "Idli Sambar & Coconut Chutney", "dietary": "Veg", "calories": 280}, {"name": "Vada", "dietary": "Veg", "calories": 210}]},
+    "lunch": {"time": "12:30 PM - 2:30 PM", "items": [{"name": "Kadhi Pakoda", "dietary": "Veg", "calories": 380}, {"name": "Aloo Gobi & Plain Paratha", "dietary": "Veg", "calories": 320}]},
+    "snacks": {"time": "5:00 PM - 6:00 PM", "items": [{"name": "Bread Pakoda", "dietary": "Veg", "calories": 290}, {"name": "Coffee", "dietary": "Veg", "calories": 85}]},
+    "dinner": {"time": "7:30 PM - 9:30 PM", "items": [{"name": "Egg Curry / Malai Kofta", "dietary": "Non-Veg", "calories": 390}, {"name": "Jeera Rice & Chapati", "dietary": "Veg", "calories": 290}]}
   }'::jsonb, true
 ),
 (
   'Wednesday', '2026-09-02',
   '{
-    "breakfast": {"time": "7:30 AM - 9:30 AM", "items": [{"name": "Poha with Sev & Peanuts", "dietary": "Veg", "rating": 4.4, "calories": 260}, {"name": "Boiled Eggs", "dietary": "Non-Veg", "rating": 4.2, "calories": 150}]},
-    "lunch": {"time": "12:30 PM - 2:30 PM", "items": [{"name": "Chole Bhature", "dietary": "Special", "rating": 4.9, "calories": 550}, {"name": "Pulao & Onion Salad", "dietary": "Veg", "rating": 4.5, "calories": 310}]},
-    "snacks": {"time": "5:00 PM - 6:00 PM", "items": [{"name": "Pav Bhaji", "dietary": "Veg", "rating": 4.8, "calories": 380}, {"name": "Tea", "dietary": "Veg", "rating": 4.6, "calories": 80}]},
-    "dinner": {"time": "7:30 PM - 9:30 PM", "items": [{"name": "Butter Chicken", "dietary": "Non-Veg", "rating": 4.9, "calories": 510}, {"name": "Paneer Tikka Masala", "dietary": "Special", "rating": 4.8, "calories": 430}, {"name": "Naan & Rice", "dietary": "Veg", "rating": 4.5, "calories": 320}]}
+    "breakfast": {"time": "7:30 AM - 9:30 AM", "items": [{"name": "Poha with Sev & Peanuts", "dietary": "Veg", "calories": 260}, {"name": "Boiled Eggs", "dietary": "Non-Veg", "calories": 150}]},
+    "lunch": {"time": "12:30 PM - 2:30 PM", "items": [{"name": "Chole Bhature", "dietary": "Special", "calories": 550}, {"name": "Pulao & Onion Salad", "dietary": "Veg", "calories": 310}]},
+    "snacks": {"time": "5:00 PM - 6:00 PM", "items": [{"name": "Pav Bhaji", "dietary": "Veg", "calories": 380}, {"name": "Tea", "dietary": "Veg", "calories": 80}]},
+    "dinner": {"time": "7:30 PM - 9:30 PM", "items": [{"name": "Butter Chicken", "dietary": "Non-Veg", "calories": 510}, {"name": "Paneer Tikka Masala", "dietary": "Special", "calories": 430}, {"name": "Naan & Rice", "dietary": "Veg", "calories": 320}]}
   }'::jsonb, true
 ),
 (
   'Thursday', '2026-09-03',
   '{
-    "breakfast": {"time": "7:30 AM - 9:30 AM", "items": [{"name": "Masala Dosa with Sambhar", "dietary": "Veg", "rating": 4.6, "calories": 320}]},
-    "lunch": {"time": "12:30 PM - 2:30 PM", "items": [{"name": "Dal Makhani & Shahi Paneer", "dietary": "Veg", "rating": 4.7, "calories": 460}]},
-    "snacks": {"time": "5:00 PM - 6:00 PM", "items": [{"name": "Veg Cutlet & Tea", "dietary": "Veg", "rating": 4.2, "calories": 230}]},
-    "dinner": {"time": "7:30 PM - 9:30 PM", "items": [{"name": "Mix Veg Sabzi & Rice", "dietary": "Veg", "rating": 3.9, "calories": 290}]}
+    "breakfast": {"time": "7:30 AM - 9:30 AM", "items": [{"name": "Masala Dosa with Sambhar", "dietary": "Veg", "calories": 320}]},
+    "lunch": {"time": "12:30 PM - 2:30 PM", "items": [{"name": "Dal Makhani & Shahi Paneer", "dietary": "Veg", "calories": 460}]},
+    "snacks": {"time": "5:00 PM - 6:00 PM", "items": [{"name": "Veg Cutlet & Tea", "dietary": "Veg", "calories": 230}]},
+    "dinner": {"time": "7:30 PM - 9:30 PM", "items": [{"name": "Mix Veg Sabzi & Rice", "dietary": "Veg", "calories": 290}]}
   }'::jsonb, true
 ),
 (
   'Friday', '2026-09-04',
   '{
-    "breakfast": {"time": "7:30 AM - 9:30 AM", "items": [{"name": "Puri Bhaji", "dietary": "Veg", "rating": 4.3, "calories": 410}]},
-    "lunch": {"time": "12:30 PM - 2:30 PM", "items": [{"name": "Hyderabadi Veg Biryani", "dietary": "Veg", "rating": 4.6, "calories": 440}]},
-    "snacks": {"time": "5:00 PM - 6:00 PM", "items": [{"name": "French Fries & Coffee", "dietary": "Veg", "rating": 4.5, "calories": 310}]},
-    "dinner": {"time": "7:30 PM - 9:30 PM", "items": [{"name": "Fish Curry / Kadai Paneer", "dietary": "Non-Veg", "rating": 4.4, "calories": 430}]}
+    "breakfast": {"time": "7:30 AM - 9:30 AM", "items": [{"name": "Puri Bhaji", "dietary": "Veg", "calories": 410}]},
+    "lunch": {"time": "12:30 PM - 2:30 PM", "items": [{"name": "Hyderabadi Veg Biryani", "dietary": "Veg", "calories": 440}]},
+    "snacks": {"time": "5:00 PM - 6:00 PM", "items": [{"name": "French Fries & Coffee", "dietary": "Veg", "calories": 310}]},
+    "dinner": {"time": "7:30 PM - 9:30 PM", "items": [{"name": "Fish Curry / Kadai Paneer", "dietary": "Non-Veg", "calories": 430}]}
   }'::jsonb, true
 ),
 (
   'Saturday', '2026-09-05',
   '{
-    "breakfast": {"time": "7:30 AM - 9:30 AM", "items": [{"name": "Uttapam with Chutney", "dietary": "Veg", "rating": 4.2, "calories": 290}]},
-    "lunch": {"time": "12:30 PM - 2:30 PM", "items": [{"name": "Bhindi Masala & Dal Fry", "dietary": "Veg", "rating": 4.0, "calories": 310}]},
-    "snacks": {"time": "5:00 PM - 6:00 PM", "items": [{"name": "Maggi Noodles & Tea", "dietary": "Veg", "rating": 4.7, "calories": 340}]},
-    "dinner": {"time": "7:30 PM - 9:30 PM", "items": [{"name": "Special Veg Thali", "dietary": "Special", "rating": 4.6, "calories": 480}]}
+    "breakfast": {"time": "7:30 AM - 9:30 AM", "items": [{"name": "Uttapam with Chutney", "dietary": "Veg", "calories": 290}]},
+    "lunch": {"time": "12:30 PM - 2:30 PM", "items": [{"name": "Bhindi Masala & Dal Fry", "dietary": "Veg", "calories": 310}]},
+    "snacks": {"time": "5:00 PM - 6:00 PM", "items": [{"name": "Maggi Noodles & Tea", "dietary": "Veg", "calories": 340}]},
+    "dinner": {"time": "7:30 PM - 9:30 PM", "items": [{"name": "Special Veg Thali", "dietary": "Special", "calories": 480}]}
   }'::jsonb, true
 ),
 (
   'Sunday', '2026-09-06',
   '{
-    "breakfast": {"time": "7:30 AM - 9:30 AM", "items": [{"name": "Chole Kulche", "dietary": "Special", "rating": 4.8, "calories": 470}]},
-    "lunch": {"time": "12:30 PM - 2:30 PM", "items": [{"name": "Chicken Biryani / Paneer Biryani", "dietary": "Special", "rating": 4.9, "calories": 560}, {"name": "Raita & Ice Cream", "dietary": "Special", "rating": 4.9, "calories": 190}]},
-    "snacks": {"time": "5:00 PM - 6:00 PM", "items": [{"name": "Pastry & Cold Coffee", "dietary": "Special", "rating": 4.8, "calories": 260}]},
-    "dinner": {"time": "7:30 PM - 9:30 PM", "items": [{"name": "Light Khichdi & Papad", "dietary": "Veg", "rating": 4.0, "calories": 230}]}
+    "breakfast": {"time": "7:30 AM - 9:30 AM", "items": [{"name": "Chole Kulche", "dietary": "Special", "calories": 470}]},
+    "lunch": {"time": "12:30 PM - 2:30 PM", "items": [{"name": "Chicken Biryani / Paneer Biryani", "dietary": "Special", "calories": 560}, {"name": "Raita & Ice Cream", "dietary": "Special", "calories": 190}]},
+    "snacks": {"time": "5:00 PM - 6:00 PM", "items": [{"name": "Pastry & Cold Coffee", "dietary": "Special", "calories": 260}]},
+    "dinner": {"time": "7:30 PM - 9:30 PM", "items": [{"name": "Light Khichdi & Papad", "dietary": "Veg", "calories": 230}]}
   }'::jsonb, true
 )
 ON CONFLICT (day) DO UPDATE SET meals = EXCLUDED.meals, date = EXCLUDED.date;
 
--- Weekly menu from the MessMate campus menu card
+-- Weekly menu based on the handwritten menu card
 INSERT INTO public.menus (day, date, meals, is_published)
 VALUES
-  ('Monday', CURRENT_DATE, '{"breakfast":{"time":"7:30 AM - 9:30 AM","items":[{"name":"Roti, Butter & Curd","dietary":"Veg","rating":4.4,"calories":300},{"name":"Poha / Upma","dietary":"Veg","rating":4.2,"calories":260}]},"lunch":{"time":"12:30 PM - 2:30 PM","items":[{"name":"Dal Chawal","dietary":"Veg","rating":4.3,"calories":420},{"name":"Sabzi & Roti","dietary":"Veg","rating":4.2,"calories":340}]},"snacks":{"time":"5:00 PM - 6:00 PM","items":[{"name":"Kachori / Pakoda","dietary":"Veg","rating":4.3,"calories":260}]},"dinner":{"time":"7:30 PM - 9:30 PM","items":[{"name":"Fried Rice","dietary":"Veg","rating":4.4,"calories":390},{"name":"Green Chutney","dietary":"Veg","rating":4.1,"calories":40}]}}'::jsonb, true),
-  ('Tuesday', CURRENT_DATE, '{"breakfast":{"time":"7:30 AM - 9:30 AM","items":[{"name":"Semolina / Suji Halwa","dietary":"Veg","rating":4.2,"calories":280},{"name":"Chana & Tea","dietary":"Veg","rating":4.1,"calories":150}]},"lunch":{"time":"12:30 PM - 2:30 PM","items":[{"name":"Dal Fry & Rice","dietary":"Veg","rating":4.3,"calories":390},{"name":"Aloo Gobi","dietary":"Veg","rating":4.1,"calories":260}]},"snacks":{"time":"5:00 PM - 6:00 PM","items":[{"name":"Samosa","dietary":"Veg","rating":4.5,"calories":240}]},"dinner":{"time":"7:30 PM - 9:30 PM","items":[{"name":"Mix Veg","dietary":"Veg","rating":4.2,"calories":280},{"name":"Dal Makhani & Roti","dietary":"Veg","rating":4.5,"calories":430}]}}'::jsonb, true),
-  ('Wednesday', CURRENT_DATE, '{"breakfast":{"time":"7:30 AM - 9:30 AM","items":[{"name":"Mix Veg Cheela","dietary":"Veg","rating":4.3,"calories":280},{"name":"Tea","dietary":"Veg","rating":4.0,"calories":80}]},"lunch":{"time":"12:30 PM - 2:30 PM","items":[{"name":"Veg Fried Rice","dietary":"Veg","rating":4.4,"calories":400},{"name":"Dal & Roti","dietary":"Veg","rating":4.2,"calories":330}]},"snacks":{"time":"5:00 PM - 6:00 PM","items":[{"name":"Bread Pakoda","dietary":"Veg","rating":4.2,"calories":250}]},"dinner":{"time":"7:30 PM - 9:30 PM","items":[{"name":"Mix Veg","dietary":"Veg","rating":4.2,"calories":290},{"name":"Dal & Rice","dietary":"Veg","rating":4.3,"calories":380},{"name":"Gajar Halwa","dietary":"Special","rating":4.7,"calories":220}]}}'::jsonb, true),
-  ('Thursday', CURRENT_DATE, '{"breakfast":{"time":"7:30 AM - 9:30 AM","items":[{"name":"Aloo Poori","dietary":"Veg","rating":4.5,"calories":410}]},"lunch":{"time":"12:30 PM - 2:30 PM","items":[{"name":"Rajma Masala","dietary":"Veg","rating":4.5,"calories":420},{"name":"Rice & Roti","dietary":"Veg","rating":4.2,"calories":330}]},"snacks":{"time":"5:00 PM - 6:00 PM","items":[{"name":"Veg Cutlet & Tea","dietary":"Veg","rating":4.1,"calories":230}]},"dinner":{"time":"7:30 PM - 9:30 PM","items":[{"name":"Shahi Paneer","dietary":"Veg","rating":4.6,"calories":430},{"name":"Roti & Rice","dietary":"Veg","rating":4.2,"calories":320}]}}'::jsonb, true),
-  ('Friday', CURRENT_DATE, '{"breakfast":{"time":"7:30 AM - 9:30 AM","items":[{"name":"Bread Pakoda","dietary":"Veg","rating":4.3,"calories":290},{"name":"Tea / Coffee","dietary":"Veg","rating":4.1,"calories":85}]},"lunch":{"time":"12:30 PM - 2:30 PM","items":[{"name":"Tori / Lauki Sabzi","dietary":"Veg","rating":4.0,"calories":270},{"name":"Dal, Rice & Roti","dietary":"Veg","rating":4.3,"calories":420}]},"snacks":{"time":"5:00 PM - 6:00 PM","items":[{"name":"Chips & Sandwich","dietary":"Veg","rating":4.2,"calories":300}]},"dinner":{"time":"7:30 PM - 9:30 PM","items":[{"name":"Aloo Paratha","dietary":"Veg","rating":4.4,"calories":360},{"name":"Curd & Salad","dietary":"Veg","rating":4.1,"calories":140}]}}'::jsonb, true),
-  ('Saturday', CURRENT_DATE, '{"breakfast":{"time":"7:30 AM - 9:30 AM","items":[{"name":"Poha / Upma","dietary":"Veg","rating":4.2,"calories":260}]},"lunch":{"time":"12:30 PM - 2:30 PM","items":[{"name":"Kadhi Pakoda","dietary":"Veg","rating":4.3,"calories":380},{"name":"Rice & Roti","dietary":"Veg","rating":4.1,"calories":320}]},"snacks":{"time":"5:00 PM - 6:00 PM","items":[{"name":"Maggi & Tea","dietary":"Veg","rating":4.5,"calories":340}]},"dinner":{"time":"7:30 PM - 9:30 PM","items":[{"name":"Kadai Paneer","dietary":"Veg","rating":4.6,"calories":430},{"name":"Jeera Rice","dietary":"Veg","rating":4.2,"calories":300}]}}'::jsonb, true),
-  ('Sunday', CURRENT_DATE, '{"breakfast":{"time":"7:30 AM - 9:30 AM","items":[{"name":"Chole / Chole Bhature","dietary":"Special","rating":4.7,"calories":470}]},"lunch":{"time":"12:30 PM - 2:30 PM","items":[{"name":"Pav Bhaji","dietary":"Veg","rating":4.8,"calories":400},{"name":"Green Chutney","dietary":"Veg","rating":4.2,"calories":50},{"name":"Achar","dietary":"Veg","rating":4.0,"calories":20}]},"snacks":{"time":"5:00 PM - 6:00 PM","items":[{"name":"Noodles / Snacks","dietary":"Veg","rating":4.3,"calories":260}]},"dinner":{"time":"7:30 PM - 9:30 PM","items":[{"name":"Gajar Matar","dietary":"Veg","rating":4.3,"calories":280},{"name":"Dal & Roti","dietary":"Veg","rating":4.2,"calories":340}]}}'::jsonb, true)
+  ('Monday', CURRENT_DATE, '{"breakfast":{"time":"7:30 AM - 9:30 AM","items":[{"name":"Pasta / Upma","dietary":"Veg","calories":300},{"name":"Banana","dietary":"Veg","calories":300},{"name":"Orange","dietary":"Veg","calories":300}]},"lunch":{"time":"12:30 PM - 2:30 PM","items":[{"name":"Roti, Rice & Curd","dietary":"Veg","calories":300},{"name":"Kadhi Pakoda","dietary":"Veg","calories":300},{"name":"Radish Salad","dietary":"Veg","calories":300}]},"snacks":{"time":"5:00 PM - 6:00 PM","items":[{"name":"Tea","dietary":"Veg","calories":300},{"name":"Biscuits","dietary":"Veg","calories":300},{"name":"Bhelpuri","dietary":"Veg","calories":300}]},"dinner":{"time":"7:30 PM - 9:30 PM","items":[{"name":"Aloo Chole","dietary":"Veg","calories":300},{"name":"Puri","dietary":"Veg","calories":300},{"name":"Achari Onion","dietary":"Veg","calories":300},{"name":"Fried Chilli","dietary":"Veg","calories":300},{"name":"Kheer","dietary":"Veg","calories":300}]}}'::jsonb, true),
+  ('Tuesday', CURRENT_DATE, '{"breakfast":{"time":"7:30 AM - 9:30 AM","items":[{"name":"Samosa / Aloo Kachori","dietary":"Veg","calories":300},{"name":"Red & Green Chutney","dietary":"Veg","calories":300}]},"lunch":{"time":"12:30 PM - 2:30 PM","items":[{"name":"Aloo Methi","dietary":"Veg","calories":300},{"name":"Mixed Dal","dietary":"Veg","calories":300},{"name":"Rice","dietary":"Veg","calories":300}]},"snacks":{"time":"5:00 PM - 6:00 PM","items":[{"name":"Tea","dietary":"Veg","calories":300},{"name":"Biscuits","dietary":"Veg","calories":300},{"name":"Bhelpuri","dietary":"Veg","calories":300},{"name":"Moth Puri","dietary":"Veg","calories":300}]},"dinner":{"time":"7:30 PM - 9:30 PM","items":[{"name":"Malai Kofta","dietary":"Veg","calories":300},{"name":"Jeera Rice","dietary":"Veg","calories":300},{"name":"Moong-Masoor Dal","dietary":"Veg","calories":300}]}}'::jsonb, true),
+  ('Wednesday', CURRENT_DATE, '{"breakfast":{"time":"7:30 AM - 9:30 AM","items":[{"name":"Paratha (Onion / Gobi)","dietary":"Veg","calories":300}]},"lunch":{"time":"12:30 PM - 2:30 PM","items":[{"name":"Aloo Palak","dietary":"Veg","calories":300},{"name":"Mixed Dal","dietary":"Veg","calories":300},{"name":"Veg Pulao","dietary":"Veg","calories":300},{"name":"Rice","dietary":"Veg","calories":300}]},"snacks":{"time":"5:00 PM - 6:00 PM","items":[{"name":"Tea","dietary":"Veg","calories":300},{"name":"Biscuits","dietary":"Veg","calories":300},{"name":"Bhelpuri","dietary":"Veg","calories":300}]},"dinner":{"time":"7:30 PM - 9:30 PM","items":[{"name":"Mixed Veg","dietary":"Veg","calories":300},{"name":"Dal Makhani","dietary":"Veg","calories":300},{"name":"Roti & Rice","dietary":"Veg","calories":300},{"name":"Gajar Halwa","dietary":"Veg","calories":300}]}}'::jsonb, true),
+  ('Thursday', CURRENT_DATE, '{"breakfast":{"time":"7:30 AM - 9:30 AM","items":[{"name":"Aloo Puri","dietary":"Veg","calories":300},{"name":"Raita","dietary":"Veg","calories":300}]},"lunch":{"time":"12:30 PM - 2:30 PM","items":[{"name":"Rajma","dietary":"Veg","calories":300},{"name":"Cabbage Sabzi","dietary":"Veg","calories":300},{"name":"Rice","dietary":"Veg","calories":300}]},"snacks":{"time":"5:00 PM - 6:00 PM","items":[{"name":"Tea","dietary":"Veg","calories":300},{"name":"Biscuits","dietary":"Veg","calories":300},{"name":"Bhelpuri","dietary":"Veg","calories":300}]},"dinner":{"time":"7:30 PM - 9:30 PM","items":[{"name":"Matar Paneer","dietary":"Veg","calories":300},{"name":"Chole Dal","dietary":"Veg","calories":300},{"name":"Jeera Rice","dietary":"Veg","calories":300},{"name":"Roti","dietary":"Veg","calories":300},{"name":"Masoor Dal","dietary":"Veg","calories":300},{"name":"Makki Roti","dietary":"Veg","calories":300},{"name":"Gur","dietary":"Veg","calories":300}]}}'::jsonb, true),
+  ('Friday', CURRENT_DATE, '{"breakfast":{"time":"7:30 AM - 9:30 AM","items":[{"name":"Fried Idli","dietary":"Veg","calories":300},{"name":"Coconut Chutney","dietary":"Veg","calories":300}]},"lunch":{"time":"12:30 PM - 2:30 PM","items":[{"name":"Chole Rice","dietary":"Veg","calories":300},{"name":"Dal","dietary":"Veg","calories":300},{"name":"Roti","dietary":"Veg","calories":300}]},"snacks":{"time":"5:00 PM - 6:00 PM","items":[{"name":"Tea","dietary":"Veg","calories":300},{"name":"Biscuits","dietary":"Veg","calories":300},{"name":"Bhelpuri","dietary":"Veg","calories":300}]},"dinner":{"time":"7:30 PM - 9:30 PM","items":[{"name":"Aloo Paratha","dietary":"Veg","calories":300},{"name":"Tomato-Onion Chutney","dietary":"Veg","calories":300},{"name":"Curd","dietary":"Veg","calories":300},{"name":"Green Chutney","dietary":"Veg","calories":300},{"name":"Fried Rice","dietary":"Veg","calories":300}]}}'::jsonb, true),
+  ('Saturday', CURRENT_DATE, '{"breakfast":{"time":"7:30 AM - 9:30 AM","items":[{"name":"Cheela","dietary":"Veg","calories":300}]},"lunch":{"time":"12:30 PM - 2:30 PM","items":[{"name":"Methi Paratha","dietary":"Veg","calories":300},{"name":"Curd","dietary":"Veg","calories":300},{"name":"Matar Paneer","dietary":"Veg","calories":300},{"name":"Chutney","dietary":"Veg","calories":300},{"name":"Fried Rice","dietary":"Veg","calories":300}]},"snacks":{"time":"5:00 PM - 6:00 PM","items":[{"name":"Tea","dietary":"Veg","calories":300},{"name":"Biscuits","dietary":"Veg","calories":300},{"name":"Bhelpuri","dietary":"Veg","calories":300}]},"dinner":{"time":"7:30 PM - 9:30 PM","items":[{"name":"Kadai Paneer","dietary":"Veg","calories":300},{"name":"Toor Dal","dietary":"Veg","calories":300},{"name":"Veg Biryani","dietary":"Veg","calories":300}]}}'::jsonb, true),
+  ('Sunday', CURRENT_DATE, '{"breakfast":{"time":"7:30 AM - 9:30 AM","items":[{"name":"Poha","dietary":"Veg","calories":300}]},"lunch":{"time":"12:30 PM - 2:30 PM","items":[{"name":"Pav Bhaji","dietary":"Veg","calories":300},{"name":"Idli & Dosa with Sambar","dietary":"Veg","calories":300},{"name":"Dal Baati Churma","dietary":"Veg","calories":300},{"name":"Chole Matar & Aloo Tikki","dietary":"Veg","calories":300},{"name":"Golgappe","dietary":"Veg","calories":300}]},"snacks":{"time":"5:00 PM - 6:00 PM","items":[{"name":"Tea","dietary":"Veg","calories":300},{"name":"Biscuits","dietary":"Veg","calories":300},{"name":"Bhelpuri","dietary":"Veg","calories":300}]},"dinner":{"time":"7:30 PM - 9:30 PM","items":[{"name":"Gajar Matar","dietary":"Veg","calories":300},{"name":"Mixed Rice","dietary":"Veg","calories":300},{"name":"Chana Dal","dietary":"Veg","calories":300},{"name":"Roti","dietary":"Veg","calories":300}]}}'::jsonb, true)
 ON CONFLICT (day) DO UPDATE
 SET meals = EXCLUDED.meals,
     date = EXCLUDED.date,
     is_published = EXCLUDED.is_published,
     updated_at = NOW();
 
--- Seed Sample Complaints
-INSERT INTO public.complaints (id, user_id, student_name, student_email, room_number, category, meal, priority, status, title, description, admin_response, is_anonymous)
-VALUES
-('cmp-101', 'user-student-1', 'Aarav Sharma', 'student@hostel.edu', '302', 'Food Quality', 'Lunch', 'High', 'In Progress', 'Undercooked Rice in Lunch', 'The rice served today in lunch was undercooked and hard to digest.', 'Mess chef notified. We are recalibrating the steamer settings.', false),
-('cmp-102', 'user-student-1', 'Anonymous Student', 'hidden@hostel.edu', 'N/A', 'Hygiene', 'Breakfast', 'Urgent', 'Resolved', 'Unwashed Spoons at Counter', 'Found grease stains on cutlery at the breakfast counter.', 'Deep cleaning conducted and dishwasher temperature increased. Issue resolved.', true)
-ON CONFLICT (id) DO NOTHING;
-
--- Seed Sample Suggestions
-INSERT INTO public.suggestions (id, user_id, submitted_by, title, description, category, dietary, status, upvotes, upvote_count, admin_comment)
-VALUES
-('sug-1', 'user-student-1', 'Aarav Sharma', 'Add Pav Bhaji to Weekend Snacks', 'Pav Bhaji is a favorite dish among hostelites and perfect for Saturday evenings.', 'Snacks', 'Veg', 'Approved', ARRAY['user-student-1', 'user-student-2', 'user-student-3', 'user-student-4'], 42, 'Scheduled for Saturday evening snacks menu!'),
-('sug-2', 'user-student-1', 'Priya Patel', 'Cold Coffee with Ice Cream', 'Request to include cold coffee option during hot summer afternoons.', 'Snacks', 'Veg', 'Under Review', ARRAY['user-student-3', 'user-student-5'], 28, 'Checking vendor feasibility for cold coffee dispenser.')
-ON CONFLICT (id) DO NOTHING;
+-- Feedback and suggestions are intentionally not seeded. Only user-submitted data is shown.

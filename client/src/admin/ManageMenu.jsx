@@ -115,7 +115,6 @@ export default function ManageMenu() {
       name: newItem.name.trim(),
       type: newItem.type,
       dietary: mapDietaryLabel(newItem.type),
-      avgRating: 4.5,
       ratingCount: 0,
       calories: parseInt(newItem.calories, 10) || 200,
       description: newItem.description.trim() || "Freshly prepared dish",

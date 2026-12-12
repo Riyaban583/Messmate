@@ -213,6 +213,9 @@ export default function Feedback() {
               {(todayData.meals || []).flatMap((meal) =>
                 (meal.items || []).map((item, idx) => {
                   const isDone = submittedDishIds.includes(item.id);
+                  const ratingCount = Number(item.ratingCount ?? 0);
+                  const rating = Number(item.avgRating);
+                  const hasRatings = ratingCount > 0 && Number.isFinite(rating);
                   return (
                     <div
                       key={item.id || idx}
@@ -231,11 +234,17 @@ export default function Feedback() {
                         </div>
 
                         <div className="text-right shrink-0">
-                          <div className="flex items-center justify-end gap-1 text-amber-700 font-bold text-xs">
-                            <Star size={14} className="fill-amber-400 text-amber-500" />
-                            <span>{item.avgRating ? Number(item.avgRating).toFixed(1) : "4.0"}</span>
-                          </div>
-                          <span className="text-[10px] text-ink-muted">{item.ratingCount || 100} votes</span>
+                          {hasRatings ? (
+                            <>
+                              <div className="flex items-center justify-end gap-1 text-amber-700 font-bold text-xs">
+                                <Star size={14} className="fill-amber-400 text-amber-500" />
+                                <span>{rating.toFixed(1)}</span>
+                              </div>
+                              <span className="text-[10px] text-ink-muted">{ratingCount} votes</span>
+                            </>
+                          ) : (
+                            <span className="text-[10px] text-ink-muted">No ratings yet</span>
+                          )}
                         </div>
                       </div>
 

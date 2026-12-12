@@ -4,7 +4,7 @@ const menuItemSchema = new mongoose.Schema({
   name: { type: String, required: true },
   dietary: { type: String, enum: ["Veg", "Non-Veg", "Jain", "Special"], default: "Veg" },
   calories: { type: Number, default: 200 },
-  rating: { type: Number, default: 4.2 },
+  rating: { type: Number, min: 1, max: 5 },
 });
 
 const mealSchema = new mongoose.Schema({

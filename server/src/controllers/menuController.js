@@ -10,75 +10,84 @@ const emptyMealsTemplate = () => ({
   dinner: { time: "7:30 PM - 9:30 PM", items: [] },
 });
 
+const fallbackMeal = (items, time) => ({
+  time,
+  items: items.map((name) => ({
+    name,
+    dietary: "Veg",
+    calories: 300,
+  })),
+});
+
 const fallbackWeeklyMenu = () => ({
   Monday: {
     day: "Monday",
     isPublished: true,
     meals: {
-      breakfast: { time: "7:30 AM - 9:30 AM", items: [{ name: "Roti, Butter & Curd", dietary: "Veg", rating: 4.4, calories: 300 }, { name: "Poha / Upma", dietary: "Veg", rating: 4.2, calories: 260 }] },
-      lunch: { time: "12:30 PM - 2:30 PM", items: [{ name: "Dal Chawal", dietary: "Veg", rating: 4.3, calories: 420 }, { name: "Sabzi & Roti", dietary: "Veg", rating: 4.2, calories: 340 }] },
-      snacks: { time: "5:00 PM - 6:00 PM", items: [{ name: "Kachori / Pakoda", dietary: "Veg", rating: 4.3, calories: 260 }] },
-      dinner: { time: "7:30 PM - 9:30 PM", items: [{ name: "Fried Rice", dietary: "Veg", rating: 4.4, calories: 390 }, { name: "Green Chutney", dietary: "Veg", rating: 4.1, calories: 40 }] },
+      breakfast: fallbackMeal(["Pasta / Upma", "Banana", "Orange"], "7:30 AM - 9:30 AM"),
+      lunch: fallbackMeal(["Roti, Rice & Curd", "Kadhi Pakoda", "Radish Salad"], "12:30 PM - 2:30 PM"),
+      snacks: fallbackMeal(["Tea", "Biscuits", "Bhelpuri"], "5:00 PM - 6:00 PM"),
+      dinner: fallbackMeal(["Aloo Chole", "Puri", "Achari Onion", "Fried Chilli", "Kheer"], "7:30 PM - 9:30 PM"),
     },
   },
   Tuesday: {
     day: "Tuesday",
     isPublished: true,
     meals: {
-      breakfast: { time: "7:30 AM - 9:30 AM", items: [{ name: "Semolina / Suji Halwa", dietary: "Veg", rating: 4.2, calories: 280 }, { name: "Chana & Tea", dietary: "Veg", rating: 4.1, calories: 150 }] },
-      lunch: { time: "12:30 PM - 2:30 PM", items: [{ name: "Dal Fry & Rice", dietary: "Veg", rating: 4.3, calories: 390 }, { name: "Aloo Gobi", dietary: "Veg", rating: 4.1, calories: 260 }] },
-      snacks: { time: "5:00 PM - 6:00 PM", items: [{ name: "Samosa", dietary: "Veg", rating: 4.5, calories: 240 }] },
-      dinner: { time: "7:30 PM - 9:30 PM", items: [{ name: "Mix Veg", dietary: "Veg", rating: 4.2, calories: 280 }, { name: "Dal Makhani & Roti", dietary: "Veg", rating: 4.5, calories: 430 }] },
+      breakfast: fallbackMeal(["Samosa / Aloo Kachori", "Red & Green Chutney"], "7:30 AM - 9:30 AM"),
+      lunch: fallbackMeal(["Aloo Methi", "Mixed Dal", "Rice"], "12:30 PM - 2:30 PM"),
+      snacks: fallbackMeal(["Tea", "Biscuits", "Bhelpuri", "Moth Puri"], "5:00 PM - 6:00 PM"),
+      dinner: fallbackMeal(["Malai Kofta", "Jeera Rice", "Moong-Masoor Dal"], "7:30 PM - 9:30 PM"),
     },
   },
   Wednesday: {
     day: "Wednesday",
     isPublished: true,
     meals: {
-      breakfast: { time: "7:30 AM - 9:30 AM", items: [{ name: "Mix Veg Cheela", dietary: "Veg", rating: 4.3, calories: 280 }, { name: "Tea", dietary: "Veg", rating: 4.0, calories: 80 }] },
-      lunch: { time: "12:30 PM - 2:30 PM", items: [{ name: "Veg Fried Rice", dietary: "Veg", rating: 4.4, calories: 400 }, { name: "Dal & Roti", dietary: "Veg", rating: 4.2, calories: 330 }] },
-      snacks: { time: "5:00 PM - 6:00 PM", items: [{ name: "Bread Pakoda", dietary: "Veg", rating: 4.2, calories: 250 }] },
-      dinner: { time: "7:30 PM - 9:30 PM", items: [{ name: "Mix Veg", dietary: "Veg", rating: 4.2, calories: 290 }, { name: "Dal + Rice", dietary: "Veg", rating: 4.3, calories: 380 }, { name: "Gajar Halwa", dietary: "Special", rating: 4.7, calories: 220 }] },
+      breakfast: fallbackMeal(["Paratha (Onion / Gobi)"], "7:30 AM - 9:30 AM"),
+      lunch: fallbackMeal(["Aloo Palak", "Mixed Dal", "Veg Pulao", "Rice"], "12:30 PM - 2:30 PM"),
+      snacks: fallbackMeal(["Tea", "Biscuits", "Bhelpuri"], "5:00 PM - 6:00 PM"),
+      dinner: fallbackMeal(["Mixed Veg", "Dal Makhani", "Roti & Rice", "Gajar Halwa"], "7:30 PM - 9:30 PM"),
     },
   },
   Thursday: {
     day: "Thursday",
     isPublished: true,
     meals: {
-      breakfast: { time: "7:30 AM - 9:30 AM", items: [{ name: "Aloo Poori", dietary: "Veg", rating: 4.5, calories: 410 }] },
-      lunch: { time: "12:30 PM - 2:30 PM", items: [{ name: "Rajma Masala", dietary: "Veg", rating: 4.5, calories: 420 }, { name: "Rice & Roti", dietary: "Veg", rating: 4.2, calories: 330 }] },
-      snacks: { time: "5:00 PM - 6:00 PM", items: [{ name: "Veg Cutlet & Tea", dietary: "Veg", rating: 4.1, calories: 230 }] },
-      dinner: { time: "7:30 PM - 9:30 PM", items: [{ name: "Shahi Paneer", dietary: "Veg", rating: 4.6, calories: 430 }, { name: "Roti & Rice", dietary: "Veg", rating: 4.2, calories: 320 }] },
+      breakfast: fallbackMeal(["Aloo Puri", "Raita"], "7:30 AM - 9:30 AM"),
+      lunch: fallbackMeal(["Rajma", "Cabbage Sabzi", "Rice"], "12:30 PM - 2:30 PM"),
+      snacks: fallbackMeal(["Tea", "Biscuits", "Bhelpuri"], "5:00 PM - 6:00 PM"),
+      dinner: fallbackMeal(["Matar Paneer", "Chole Dal", "Jeera Rice", "Roti", "Masoor Dal", "Makki Roti", "Gur"], "7:30 PM - 9:30 PM"),
     },
   },
   Friday: {
     day: "Friday",
     isPublished: true,
     meals: {
-      breakfast: { time: "7:30 AM - 9:30 AM", items: [{ name: "Bread Pakoda", dietary: "Veg", rating: 4.3, calories: 290 }, { name: "Tea / Coffee", dietary: "Veg", rating: 4.1, calories: 85 }] },
-      lunch: { time: "12:30 PM - 2:30 PM", items: [{ name: "Tori / Lauki Sabzi", dietary: "Veg", rating: 4.0, calories: 270 }, { name: "Dal, Rice & Roti", dietary: "Veg", rating: 4.3, calories: 420 }] },
-      snacks: { time: "5:00 PM - 6:00 PM", items: [{ name: "Chips & Sandwich", dietary: "Veg", rating: 4.2, calories: 300 }] },
-      dinner: { time: "7:30 PM - 9:30 PM", items: [{ name: "Aloo Paratha", dietary: "Veg", rating: 4.4, calories: 360 }, { name: "Curd & Salad", dietary: "Veg", rating: 4.1, calories: 140 }] },
+      breakfast: fallbackMeal(["Fried Idli", "Coconut Chutney"], "7:30 AM - 9:30 AM"),
+      lunch: fallbackMeal(["Chole Rice", "Dal", "Roti"], "12:30 PM - 2:30 PM"),
+      snacks: fallbackMeal(["Tea", "Biscuits", "Bhelpuri"], "5:00 PM - 6:00 PM"),
+      dinner: fallbackMeal(["Aloo Paratha", "Tomato-Onion Chutney", "Curd", "Green Chutney", "Fried Rice"], "7:30 PM - 9:30 PM"),
     },
   },
   Saturday: {
     day: "Saturday",
     isPublished: true,
     meals: {
-      breakfast: { time: "7:30 AM - 9:30 AM", items: [{ name: "Poha / Upma", dietary: "Veg", rating: 4.2, calories: 260 }] },
-      lunch: { time: "12:30 PM - 2:30 PM", items: [{ name: "Kadhi Pakoda", dietary: "Veg", rating: 4.3, calories: 380 }, { name: "Rice & Roti", dietary: "Veg", rating: 4.1, calories: 320 }] },
-      snacks: { time: "5:00 PM - 6:00 PM", items: [{ name: "Maggi & Tea", dietary: "Veg", rating: 4.5, calories: 340 }] },
-      dinner: { time: "7:30 PM - 9:30 PM", items: [{ name: "Kadai Paneer", dietary: "Veg", rating: 4.6, calories: 430 }, { name: "Jeera Rice", dietary: "Veg", rating: 4.2, calories: 300 }] },
+      breakfast: fallbackMeal(["Cheela"], "7:30 AM - 9:30 AM"),
+      lunch: fallbackMeal(["Methi Paratha", "Curd", "Matar Paneer", "Chutney", "Fried Rice"], "12:30 PM - 2:30 PM"),
+      snacks: fallbackMeal(["Tea", "Biscuits", "Bhelpuri"], "5:00 PM - 6:00 PM"),
+      dinner: fallbackMeal(["Kadai Paneer", "Toor Dal", "Veg Biryani"], "7:30 PM - 9:30 PM"),
     },
   },
   Sunday: {
     day: "Sunday",
     isPublished: true,
     meals: {
-      breakfast: { time: "7:30 AM - 9:30 AM", items: [{ name: "Chole / Chole Bhature", dietary: "Special", rating: 4.7, calories: 470 }] },
-      lunch: { time: "12:30 PM - 2:30 PM", items: [{ name: "Pav Bhaji", dietary: "Veg", rating: 4.8, calories: 400 }, { name: "Green Chutney & Chutney", dietary: "Veg", rating: 4.2, calories: 50 }, { name: "Achar", dietary: "Veg", rating: 4.0, calories: 20 }] },
-      snacks: { time: "5:00 PM - 6:00 PM", items: [{ name: "Noodles / Snacks", dietary: "Veg", rating: 4.3, calories: 260 }] },
-      dinner: { time: "7:30 PM - 9:30 PM", items: [{ name: "Gajar Matar", dietary: "Veg", rating: 4.3, calories: 280 }, { name: "Dal & Roti", dietary: "Veg", rating: 4.2, calories: 340 }] },
+      breakfast: fallbackMeal(["Poha"], "7:30 AM - 9:30 AM"),
+      lunch: fallbackMeal(["Pav Bhaji", "Idli & Dosa with Sambar", "Dal Baati Churma", "Chole Matar & Aloo Tikki", "Golgappe"], "12:30 PM - 2:30 PM"),
+      snacks: fallbackMeal(["Tea", "Biscuits", "Bhelpuri"], "5:00 PM - 6:00 PM"),
+      dinner: fallbackMeal(["Gajar Matar", "Mixed Rice", "Chana Dal", "Roti"], "7:30 PM - 9:30 PM"),
     },
   },
 });

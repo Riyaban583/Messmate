@@ -41,7 +41,9 @@ export default function MenuCard({ mealType, items = [], time, onRateClick }) {
         ) : (
           <ul className="space-y-2.5">
             {items.map((item, idx) => {
-              const ratingVal = item.avgRating || item.rating || 4.2;
+              const ratingCount = Number(item.ratingCount ?? 0);
+              const ratingVal = Number(item.avgRating);
+              const hasRatings = ratingCount > 0 && Number.isFinite(ratingVal);
               return (
                 <li
                   key={item.id || item._id || idx}
@@ -69,7 +71,7 @@ export default function MenuCard({ mealType, items = [], time, onRateClick }) {
                       title="Click to rate this dish"
                     >
                       <Star size={12} className="fill-amber-400 text-amber-500" />
-                      <span>{Number(ratingVal).toFixed(1)}</span>
+                      <span>{hasRatings ? `${ratingVal.toFixed(1)} (${ratingCount})` : "Rate this dish"}</span>
                     </button>
                   </div>
                 </li>
