@@ -62,7 +62,7 @@ CREATE TABLE IF NOT EXISTS public.complaints (
     category VARCHAR(100) NOT NULL,
     meal VARCHAR(50) DEFAULT 'General',
     priority VARCHAR(20) DEFAULT 'Medium' CHECK (priority IN ('Low', 'Medium', 'High', 'Urgent')),
-    status VARCHAR(50) DEFAULT 'Pending' CHECK (status IN ('Pending', 'Under Review', 'In Progress', 'Resolved', 'Closed')),
+    status VARCHAR(50) DEFAULT 'Submitted' CHECK (status IN ('Pending', 'Submitted', 'Under Review', 'In Progress', 'Resolved', 'Closed', 'Rejected')),
     title VARCHAR(255) NOT NULL,
     description TEXT NOT NULL,
     admin_response TEXT DEFAULT '',

@@ -1,5 +1,11 @@
 import { supabase, isSupabaseConfigured } from "../config/supabase.js";
 
+const isStatusConstraintViolation = (error) =>
+  error?.code === "23514" &&
+  [error.constraint, error.message, error.details].some(
+    (value) => typeof value === "string" && value.includes("complaints_status_check")
+  );
+
 const mapComplaintFromSupabase = (c) => ({
   id: c.id,
   userId: c.user_id,
@@ -9,7 +15,11 @@ const mapComplaintFromSupabase = (c) => ({
   category: c.category,
   meal: c.meal,
   priority: c.priority,
-  status: c.status,
+  status: !c.status || c.status === "Pending"
+    ? "Submitted"
+    : c.status === "Review"
+      ? "Under Review"
+      : c.status,
   title: c.title,
   description: c.description,
   adminResponse: c.admin_response,
@@ -63,11 +73,21 @@ export const submitComplaint = async (req, res) => {
       created_at: new Date().toISOString(),
     };
 
-    const { data: created, error } = await supabase
+    let { data: created, error } = await supabase
       .from("complaints")
       .insert([newRecord])
       .select()
       .single();
+
+    if (isStatusConstraintViolation(error)) {
+      const retry = await supabase
+        .from("complaints")
+        .insert([{ ...newRecord, status: "Submitted" }])
+        .select()
+        .single();
+      created = retry.data;
+      error = retry.error;
+    }
 
     if (error) {
       return res.status(500).json({ success: false, message: error.message });
@@ -136,22 +156,41 @@ export const getAdminComplaints = async (req, res) => {
 export const updateComplaintStatus = async (req, res) => {
   const { id } = req.params;
   const { status, adminResponse } = req.body;
+  const allowedStatuses = ["Submitted", "Pending", "Under Review", "In Progress", "Resolved"];
+
+  if (status && !allowedStatuses.includes(status)) {
+    return res.status(400).json({
+      success: false,
+      message: "Status must be Submitted, Under Review, In Progress, or Resolved.",
+    });
+  }
 
   if (!isSupabaseConfigured() || !supabase) {
     return res.status(503).json({ success: false, message: "Supabase database is not configured." });
   }
 
   const updatePayload = {};
-  if (status) updatePayload.status = status;
+  if (status) updatePayload.status = status === "Submitted" ? "Pending" : status;
   if (adminResponse !== undefined) updatePayload.admin_response = adminResponse;
-  if (status === "Resolved") updatePayload.resolved_at = new Date().toISOString();
+  if (status) updatePayload.resolved_at = status === "Resolved" ? new Date().toISOString() : null;
 
-  const { data: updated, error } = await supabase
+  let { data: updated, error } = await supabase
     .from("complaints")
     .update(updatePayload)
     .eq("id", id)
     .select()
     .maybeSingle();
+
+  if (status === "Submitted" && isStatusConstraintViolation(error)) {
+    const retry = await supabase
+      .from("complaints")
+      .update({ ...updatePayload, status: "Submitted" })
+      .eq("id", id)
+      .select()
+      .maybeSingle();
+    updated = retry.data;
+    error = retry.error;
+  }
 
   if (error) {
     return res.status(500).json({ success: false, message: error.message });

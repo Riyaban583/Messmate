@@ -19,6 +19,46 @@ const fallbackMeal = (items, time) => ({
   })),
 });
 
+const withEveningSnacks = (meals, day) => {
+  const normalized = meals && typeof meals === "object" ? meals : {};
+  const snacks = normalized.snacks && typeof normalized.snacks === "object"
+    ? normalized.snacks
+    : { time: "5:00 PM - 6:00 PM", items: [] };
+  const existingItems = Array.isArray(snacks.items) ? snacks.items : [];
+  const requiredNames = day === "Tuesday"
+    ? ["Tea", "Biscuits", "Toast", "Bhelpuri"]
+    : ["Tea", "Biscuits", "Toast"];
+
+  requiredNames.forEach((name) => {
+    const exists = existingItems.some((item) =>
+      typeof item === "string" ? item === name : item?.name === name
+    );
+    if (!exists) {
+      existingItems.push({
+        name,
+        dietary: "Veg",
+        calories: 300,
+      });
+    }
+  });
+
+  // Remove Bhelpuri from days other than Tuesday.
+  const cleanedItems = day === "Tuesday"
+    ? existingItems
+    : existingItems.filter((item) =>
+        typeof item === "string" ? item !== "Bhelpuri" : item?.name !== "Bhelpuri"
+      );
+
+  return {
+    ...normalized,
+    snacks: {
+      ...snacks,
+      time: snacks.time || "5:00 PM - 6:00 PM",
+      items: cleanedItems,
+    },
+  };
+};
+
 const fallbackWeeklyMenu = () => ({
   Monday: {
     day: "Monday",
@@ -26,7 +66,7 @@ const fallbackWeeklyMenu = () => ({
     meals: {
       breakfast: fallbackMeal(["Pasta / Upma", "Banana", "Orange"], "7:30 AM - 9:30 AM"),
       lunch: fallbackMeal(["Roti, Rice & Curd", "Kadhi Pakoda", "Radish Salad"], "12:30 PM - 2:30 PM"),
-      snacks: fallbackMeal(["Tea", "Biscuits", "Bhelpuri"], "5:00 PM - 6:00 PM"),
+      snacks: fallbackMeal(["Tea", "Biscuits", "Toast"], "5:00 PM - 6:00 PM"),
       dinner: fallbackMeal(["Aloo Chole", "Puri", "Achari Onion", "Fried Chilli", "Kheer"], "7:30 PM - 9:30 PM"),
     },
   },
@@ -36,7 +76,7 @@ const fallbackWeeklyMenu = () => ({
     meals: {
       breakfast: fallbackMeal(["Samosa / Aloo Kachori", "Red & Green Chutney"], "7:30 AM - 9:30 AM"),
       lunch: fallbackMeal(["Aloo Methi", "Mixed Dal", "Rice"], "12:30 PM - 2:30 PM"),
-      snacks: fallbackMeal(["Tea", "Biscuits", "Bhelpuri", "Moth Puri"], "5:00 PM - 6:00 PM"),
+      snacks: fallbackMeal(["Tea", "Biscuits", "Toast", "Bhelpuri"], "5:00 PM - 6:00 PM"),
       dinner: fallbackMeal(["Malai Kofta", "Jeera Rice", "Moong-Masoor Dal"], "7:30 PM - 9:30 PM"),
     },
   },
@@ -46,7 +86,7 @@ const fallbackWeeklyMenu = () => ({
     meals: {
       breakfast: fallbackMeal(["Paratha (Onion / Gobi)"], "7:30 AM - 9:30 AM"),
       lunch: fallbackMeal(["Aloo Palak", "Mixed Dal", "Veg Pulao", "Rice"], "12:30 PM - 2:30 PM"),
-      snacks: fallbackMeal(["Tea", "Biscuits", "Bhelpuri"], "5:00 PM - 6:00 PM"),
+      snacks: fallbackMeal(["Tea", "Biscuits", "Toast"], "5:00 PM - 6:00 PM"),
       dinner: fallbackMeal(["Mixed Veg", "Dal Makhani", "Roti & Rice", "Gajar Halwa"], "7:30 PM - 9:30 PM"),
     },
   },
@@ -56,7 +96,7 @@ const fallbackWeeklyMenu = () => ({
     meals: {
       breakfast: fallbackMeal(["Aloo Puri", "Raita"], "7:30 AM - 9:30 AM"),
       lunch: fallbackMeal(["Rajma", "Cabbage Sabzi", "Rice"], "12:30 PM - 2:30 PM"),
-      snacks: fallbackMeal(["Tea", "Biscuits", "Bhelpuri"], "5:00 PM - 6:00 PM"),
+      snacks: fallbackMeal(["Tea", "Biscuits", "Toast"], "5:00 PM - 6:00 PM"),
       dinner: fallbackMeal(["Matar Paneer", "Chole Dal", "Jeera Rice", "Roti", "Masoor Dal", "Makki Roti", "Gur"], "7:30 PM - 9:30 PM"),
     },
   },
@@ -66,7 +106,7 @@ const fallbackWeeklyMenu = () => ({
     meals: {
       breakfast: fallbackMeal(["Fried Idli", "Coconut Chutney"], "7:30 AM - 9:30 AM"),
       lunch: fallbackMeal(["Chole Rice", "Dal", "Roti"], "12:30 PM - 2:30 PM"),
-      snacks: fallbackMeal(["Tea", "Biscuits", "Bhelpuri"], "5:00 PM - 6:00 PM"),
+      snacks: fallbackMeal(["Tea", "Biscuits", "Toast"], "5:00 PM - 6:00 PM"),
       dinner: fallbackMeal(["Aloo Paratha", "Tomato-Onion Chutney", "Curd", "Green Chutney", "Fried Rice"], "7:30 PM - 9:30 PM"),
     },
   },
@@ -76,7 +116,7 @@ const fallbackWeeklyMenu = () => ({
     meals: {
       breakfast: fallbackMeal(["Cheela"], "7:30 AM - 9:30 AM"),
       lunch: fallbackMeal(["Methi Paratha", "Curd", "Matar Paneer", "Chutney", "Fried Rice"], "12:30 PM - 2:30 PM"),
-      snacks: fallbackMeal(["Tea", "Biscuits", "Bhelpuri"], "5:00 PM - 6:00 PM"),
+      snacks: fallbackMeal(["Tea", "Biscuits", "Toast"], "5:00 PM - 6:00 PM"),
       dinner: fallbackMeal(["Kadai Paneer", "Toor Dal", "Veg Biryani"], "7:30 PM - 9:30 PM"),
     },
   },
@@ -86,7 +126,7 @@ const fallbackWeeklyMenu = () => ({
     meals: {
       breakfast: fallbackMeal(["Poha"], "7:30 AM - 9:30 AM"),
       lunch: fallbackMeal(["Pav Bhaji", "Idli & Dosa with Sambar", "Dal Baati Churma", "Chole Matar & Aloo Tikki", "Golgappe"], "12:30 PM - 2:30 PM"),
-      snacks: fallbackMeal(["Tea", "Biscuits", "Bhelpuri"], "5:00 PM - 6:00 PM"),
+      snacks: fallbackMeal(["Tea", "Biscuits", "Toast"], "5:00 PM - 6:00 PM"),
       dinner: fallbackMeal(["Gajar Matar", "Mixed Rice", "Chana Dal", "Roti"], "7:30 PM - 9:30 PM"),
     },
   },
@@ -141,7 +181,9 @@ export const getTodayMenu = async (req, res) => {
       day: menuRow?.day || todayName,
       date: menuRow?.date || new Date().toISOString().split("T")[0],
       isPublished,
-      meals: isPublished && menuRow?.meals ? menuRow.meals : emptyMealsTemplate(),
+      meals: isPublished && menuRow?.meals
+        ? withEveningSnacks(menuRow.meals, todayName)
+        : withEveningSnacks(emptyMealsTemplate(), todayName),
     },
   });
 };
@@ -172,7 +214,7 @@ export const getWeeklyMenu = async (req, res) => {
       day: row.day,
       date: row.date || new Date().toISOString().split("T")[0],
       isPublished,
-      meals: row.meals || emptyMealsTemplate(),
+      meals: withEveningSnacks(row.meals || emptyMealsTemplate(), row.day),
     };
   });
 
@@ -183,7 +225,7 @@ export const getWeeklyMenu = async (req, res) => {
           day: dayKey,
           date: new Date().toISOString().split("T")[0],
           isPublished: true,
-          meals: emptyMealsTemplate(),
+          meals: withEveningSnacks(emptyMealsTemplate(), dayKey),
         };
       }
     });

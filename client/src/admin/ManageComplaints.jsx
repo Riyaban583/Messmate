@@ -5,7 +5,13 @@ import { complaintsApi } from "../services/api";
 import { useToast } from "../context/ToastContext";
 import { AlertCircle, CheckCircle2, ShieldAlert, User, Search } from "lucide-react";
 
-const statuses = ["Pending", "In Progress", "Resolved", "Closed"];
+const statuses = ["Submitted", "Under Review", "In Progress", "Resolved"];
+
+const normalizeStatus = (status) => {
+  if (!status || status === "Pending") return "Submitted";
+  if (status === "Review") return "Under Review";
+  return status;
+};
 const PAGE_SIZE = 6;
 
 export default function ManageComplaints() {
@@ -16,6 +22,8 @@ export default function ManageComplaints() {
   const [page, setPage] = useState(1);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [responseDrafts, setResponseDrafts] = useState({});
+  const [updatingId, setUpdatingId] = useState(null);
 
   useEffect(() => {
     const fetchComplaints = async () => {
@@ -37,21 +45,26 @@ export default function ManageComplaints() {
   }, []);
 
   const handleUpdate = async (id, newStatus, newResponse) => {
+    setUpdatingId(id);
     try {
       const res = await complaintsApi.updateStatus(id, { status: newStatus, adminResponse: newResponse });
       toast.success(res?.message || `Complaint updated to ${newStatus}`);
+      const updatedComplaint = res?.data;
       setComplaints((prev) =>
         prev.map((c) =>
-          c.id === id || c._id === id ? (res?.data || { ...c, status: newStatus, adminResponse: newResponse }) : c
+          c.id === id || c._id === id ? (updatedComplaint || { ...c, status: newStatus, adminResponse: newResponse }) : c
         )
       );
+      setResponseDrafts((prev) => ({ ...prev, [id]: updatedComplaint?.adminResponse ?? newResponse ?? "" }));
     } catch (err) {
       toast.error(err?.message || "Failed to update complaint on server.");
+    } finally {
+      setUpdatingId(null);
     }
   };
 
   const visible = complaints.filter((c) => {
-    const matchesStatus = filter === "All" || c.status === filter;
+    const matchesStatus = filter === "All" || normalizeStatus(c.status) === filter;
     const q = searchQuery.trim().toLowerCase();
     const matchesSearch =
       !q ||
@@ -112,7 +125,7 @@ export default function ManageComplaints() {
                   : "border-border text-ink-secondary hover:bg-surface-muted bg-surface-muted/40"
               }`}
             >
-              {s}
+              {s === "Under Review" ? "Review" : s}
             </button>
           ))}
         </div>
@@ -136,8 +149,12 @@ export default function ManageComplaints() {
             <p className="font-bold text-sm text-ink-primary">No complaints found in this filter.</p>
           </div>
         ) : (
-          paginated.map((c) => (
-            <div key={c.id || c._id} className="card space-y-3.5 bg-white border hover:border-border transition-colors">
+          paginated.map((c) => {
+            const complaintId = c.id || c._id;
+            const responseDraft = responseDrafts[complaintId] ?? c.adminResponse ?? "";
+            const isUpdating = updatingId === complaintId;
+            return (
+              <div key={complaintId} className="card space-y-3.5 bg-white border hover:border-border transition-colors">
               <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3 border-b border-border/60 pb-3">
                 <div className="space-y-1">
                   <div className="flex items-center gap-2 flex-wrap">
@@ -175,29 +192,47 @@ export default function ManageComplaints() {
 
               {/* Admin Response & Status Selector */}
               <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 pt-1">
-                <select
-                  value={c.status}
-                  onChange={(e) => handleUpdate(c.id || c._id, e.target.value, c.adminResponse)}
-                  className="input-field sm:w-40 py-2 text-xs font-semibold"
-                >
-                  {statuses.map((s) => (
-                    <option key={s}>{s}</option>
-                  ))}
-                </select>
+                <div className="grid grid-cols-2 sm:flex sm:flex-wrap gap-1.5">
+                  {statuses.map((status) => {
+                    const isActive = normalizeStatus(c.status) === status;
+                    return (
+                      <button
+                        key={status}
+                        type="button"
+                        disabled={isUpdating}
+                        aria-pressed={isActive}
+                        onClick={() => handleUpdate(complaintId, status, responseDraft)}
+                        className={`text-[11px] font-bold px-2.5 py-2 rounded-lg border transition-all cursor-pointer disabled:opacity-50 disabled:cursor-wait ${
+                          isActive
+                            ? "bg-primary text-white border-primary shadow-xs"
+                            : "bg-white text-ink-secondary border-border hover:bg-surface-muted"
+                        }`}
+                      >
+                        {status === "Under Review" ? "Review" : status}
+                      </button>
+                    );
+                  })}
+                </div>
 
                 <input
-                  defaultValue={c.adminResponse}
-                  onBlur={(e) => {
-                    if (e.target.value !== (c.adminResponse || "")) {
-                      handleUpdate(c.id || c._id, c.status, e.target.value);
-                    }
-                  }}
+                  value={responseDraft}
+                  disabled={isUpdating}
+                  onChange={(e) => setResponseDrafts((prev) => ({ ...prev, [complaintId]: e.target.value }))}
                   placeholder="Type official response to student ticket..."
-                  className="input-field flex-1 py-2 text-xs"
+                  className="input-field flex-1 py-2 text-xs disabled:opacity-60"
                 />
+                <button
+                  type="button"
+                  disabled={isUpdating || responseDraft === (c.adminResponse || "")}
+                  onClick={() => handleUpdate(complaintId, c.status, responseDraft)}
+                  className="btn-outline text-xs py-2 whitespace-nowrap disabled:opacity-50 disabled:cursor-not-allowed"
+                >
+                  {isUpdating ? "Saving..." : "Save Response"}
+                </button>
               </div>
-            </div>
-          ))
+              </div>
+            );
+          })
         )}
       </div>
 
