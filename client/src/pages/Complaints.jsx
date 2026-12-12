@@ -82,7 +82,15 @@ export default function Complaints() {
     const catMatch = (c.category || "").toLowerCase().includes(searchQuery.toLowerCase());
 
     const matchesSearch = titleMatch || descMatch || catMatch;
-    const matchesStatus = statusFilter === "all" ? true : (c.status || "").toLowerCase().includes(statusFilter.toLowerCase());
+    const normalizedStatus =
+      !c.status || c.status === "Pending"
+        ? "submitted"
+        : c.status.toLowerCase() === "under review"
+          ? "review"
+          : c.status.toLowerCase() === "in progress"
+            ? "progress"
+            : c.status.toLowerCase();
+    const matchesStatus = statusFilter === "all" ? true : normalizedStatus === statusFilter;
     return matchesSearch && matchesStatus;
   });
 
@@ -231,7 +239,8 @@ export default function Complaints() {
         <div className="flex items-center gap-1 overflow-x-auto pb-1 sm:pb-0">
           {[
             { id: "all", label: "All Tickets" },
-            { id: "pending", label: "Pending" },
+            { id: "submitted", label: "Submitted" },
+            { id: "review", label: "Review" },
             { id: "progress", label: "In Progress" },
             { id: "resolved", label: "Resolved" },
           ].map((st) => (

@@ -7,6 +7,7 @@ export function ratingTone(rating) {
 
 export function statusTone(status) {
   const map = {
+    Submitted: { text: "text-warning", bg: "bg-warning-bg" },
     Pending: { text: "text-warning", bg: "bg-warning-bg" },
     "Under Review": { text: "text-info", bg: "bg-info-bg" },
     "In Progress": { text: "text-info", bg: "bg-info-bg" },
