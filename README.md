@@ -316,7 +316,7 @@ More detail and troubleshooting: [`docs/setup.md`](docs/setup.md).
 ---
 
 ## 📁 Repository Structure
-=======
+
 # 🍽️ MessMate — Hostel Mess Menu & Feedback Management System
 
 A full-stack web application that turns subjective student opinions about hostel mess food into structured, actionable data for mess administrators.
@@ -529,7 +529,7 @@ Released under the [MIT License](LICENSE). Update the copyright holder in `LICEN
 Built to make hostel food better, one rating at a time. 🍛
 
 </div>
-=======
+
 Everything else (notifications, QR-code feedback, mess-manager role, multi-hostel support, recommendation engine) is deferred — see [`docs/architecture.md#future-features`](docs/architecture.md#future-features).
 
 ---
@@ -555,4 +555,4 @@ See [`docs/contribution.md`](docs/contribution.md) for branching strategy, team 
 ## License
 
 MIT (placeholder — update as needed).
->>>>>>> 0084c8a (Initial commit: MessMate hostel mess management system)
+
