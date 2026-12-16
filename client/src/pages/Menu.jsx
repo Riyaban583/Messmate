@@ -5,6 +5,8 @@ import { CardSkeleton } from "../components/LoadingSkeleton";
 import { CalendarDays, ArrowRight, Star, Clock, Filter, AlertCircle } from "lucide-react";
 import { menuApi } from "../services/api";
 
+const MEAL_ORDER = ["breakfast", "lunch", "snacks", "dinner"];
+
 export default function Menu() {
   const navigate = useNavigate();
   const [todayData, setTodayData] = useState(null);
@@ -41,10 +43,25 @@ export default function Menu() {
     const rawMeals = Array.isArray(todayData.meals)
       ? todayData.meals
       : Object.entries(todayData.meals).map(([key, val]) => ({ mealType: key, ...val }));
+    const orderedMeals = MEAL_ORDER.map((mealType) => {
+      const meal = rawMeals.find(
+        (entry) => entry.mealType?.toLowerCase() === mealType
+      );
 
-    if (dietaryFilter === "all") return rawMeals;
+      if (meal) return { ...meal, mealType };
+      if (mealType === "snacks") {
+        return { mealType, time: "5:00 PM - 6:00 PM", items: [] };
+      }
+      return null;
+    }).filter(Boolean);
+    const additionalMeals = rawMeals.filter(
+      (meal) => !MEAL_ORDER.includes(meal.mealType?.toLowerCase())
+    );
+    const meals = [...orderedMeals, ...additionalMeals];
 
-    return rawMeals.map((meal) => ({
+    if (dietaryFilter === "all") return meals;
+
+    return meals.map((meal) => ({
       ...meal,
       items: (meal.items || []).filter((item) => {
         const itemType = (item.dietary || item.type || "Veg").toLowerCase();
