@@ -10,6 +10,22 @@ const DAY_ORDER = [
 
 const MEAL_ORDER = ["breakfast", "lunch", "snacks", "dinner"];
 
+const ensureSnacksMeal = (meals) => {
+  const getMealType = (meal) =>
+    typeof meal?.mealType === "string" ? meal.mealType.toLowerCase() : "";
+
+  if (meals.some((meal) => getMealType(meal) === "snacks")) return meals;
+
+  const dinnerIndex = meals.findIndex((meal) => getMealType(meal) === "dinner");
+  const insertAt = dinnerIndex === -1 ? meals.length : dinnerIndex;
+
+  return [
+    ...meals.slice(0, insertAt),
+    { mealType: "snacks", time: "5:00 PM - 6:00 PM", items: [] },
+    ...meals.slice(insertAt),
+  ];
+};
+
 const normalizeType = (item) => {
   const raw = (item?.type || item?.dietary || "veg").toLowerCase();
   if (raw.includes("non")) return "non-veg";
@@ -24,7 +40,12 @@ const normalizeType = (item) => {
  */
 export function normalizeWeeklyMenuResponse(apiData) {
   if (!apiData) return [];
-  if (Array.isArray(apiData)) return apiData;
+  if (Array.isArray(apiData)) {
+    return apiData.map((dayObj) => ({
+      ...dayObj,
+      meals: ensureSnacksMeal(Array.isArray(dayObj.meals) ? dayObj.meals : []),
+    }));
+  }
 
   return DAY_ORDER.filter(({ day }) => apiData[day]).map(({ day, dayId }) => {
     const dayObj = apiData[day];
@@ -46,13 +67,14 @@ export function normalizeWeeklyMenuResponse(apiData) {
             description: item.description || "",
           })),
         }));
+    const mealsWithSnacks = ensureSnacksMeal(meals);
 
     return {
       day,
       dayId,
       date: dayObj.date,
       isPublished: dayObj.isPublished !== false,
-      meals,
+      meals: mealsWithSnacks,
     };
   });
 }
