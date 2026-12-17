@@ -1,12 +1,13 @@
 import React from "react";
-import { AlertCircle, Clock, CheckCircle2, MessageSquare, UserCheck, ShieldAlert } from "lucide-react";
+import { Clock, MessageSquare } from "lucide-react";
 import { formatDate } from "../utils/formatDate";
+import StatusBadge from "./StatusBadge";
 
 export default function ComplaintCard({ complaint }) {
+  const status = !complaint.status || complaint.status === "Submitted" ? "Pending" : complaint.status;
   const getStatusStep = (status) => {
     switch (status) {
       case "Pending":
-      case "Submitted":
         return 1;
       case "Under Review":
         return 2;
@@ -14,14 +15,12 @@ export default function ComplaintCard({ complaint }) {
         return 3;
       case "Resolved":
         return 4;
-      case "Rejected":
-        return 0;
       default:
         return 2;
     }
   };
 
-  const currentStep = getStatusStep(complaint.status);
+  const currentStep = getStatusStep(status);
 
   return (
     <div className="card space-y-3.5 border hover:border-border transition-all duration-200 bg-white">
@@ -69,44 +68,40 @@ export default function ComplaintCard({ complaint }) {
       </div>
 
       {/* Progress Timeline Stepper */}
-      {complaint.status === "Rejected" ? (
-        <div className="bg-rose-50 border border-rose-200 p-2.5 rounded-xl flex items-center gap-2 text-rose-800 text-xs font-bold">
-          <ShieldAlert size={16} />
-          <span>This complaint ticket was marked as Rejected by Admin.</span>
+      <div className="flex items-center gap-3">
+        <StatusBadge status={status} />
+      </div>
+      <div className="bg-surface-page/70 p-3 rounded-xl border border-border/60 space-y-2">
+        <div className="flex items-center justify-between text-[11px] font-bold text-ink-muted uppercase tracking-wider">
+          <span>Ticket Resolution Progress</span>
+          <span className="text-primary font-extrabold">{status}</span>
         </div>
-      ) : (
-        <div className="bg-surface-page/70 p-3 rounded-xl border border-border/60 space-y-2">
-          <div className="flex items-center justify-between text-[11px] font-bold text-ink-muted uppercase tracking-wider">
-            <span>Ticket Resolution Progress</span>
-            <span className="text-primary font-extrabold">{complaint.status}</span>
-          </div>
-          <div className="grid grid-cols-4 gap-1.5 text-center">
-            {[
-              { step: 1, label: "Submitted" },
-              { step: 2, label: "Review" },
-              { step: 3, label: "In Progress" },
-              { step: 4, label: "Resolved" },
-            ].map((s) => {
-              const isPassed = s.step <= currentStep;
-              const isCurrent = s.step === currentStep;
-              return (
-                <div
-                  key={s.step}
-                  className={`py-1.5 px-1 rounded-lg text-[10px] font-bold border transition-all ${
-                    isCurrent
-                      ? "bg-primary text-white border-primary shadow-xs"
-                      : isPassed
-                      ? "bg-emerald-50 text-emerald-800 border-emerald-200"
-                      : "bg-white text-ink-muted border-border/60"
-                  }`}
-                >
-                  {s.label}
-                </div>
-              );
-            })}
-          </div>
+        <div className="grid grid-cols-4 gap-1.5 text-center">
+          {[
+            { step: 1, label: "Pending" },
+            { step: 2, label: "Under Review" },
+            { step: 3, label: "In Progress" },
+            { step: 4, label: "Resolved" },
+          ].map((s) => {
+            const isPassed = s.step <= currentStep;
+            const isCurrent = s.step === currentStep;
+            return (
+              <div
+                key={s.step}
+                className={`py-1.5 px-1 rounded-lg text-[10px] font-bold border transition-all ${
+                  isCurrent
+                    ? "bg-primary text-white border-primary shadow-xs"
+                    : isPassed
+                    ? "bg-emerald-50 text-emerald-800 border-emerald-200"
+                    : "bg-white text-ink-muted border-border/60"
+                }`}
+              >
+                {s.label}
+              </div>
+            );
+          })}
         </div>
-      )}
+      </div>
 
       {/* Admin Official Response */}
       {complaint.adminResponse && (

@@ -1,6 +1,6 @@
 import { supabase, isSupabaseConfigured } from "../config/supabase.js";
 
-const mapSuggestionFromSupabase = (s) => ({
+const mapSuggestionFromSupabase = (s, userVoted = false) => ({
   id: s.id,
   userId: s.user_id,
   submittedBy: s.submitted_by,
@@ -9,8 +9,8 @@ const mapSuggestionFromSupabase = (s) => ({
   category: s.category,
   dietary: s.dietary,
   status: s.status,
-  upvotes: Array.isArray(s.upvotes) ? s.upvotes : [],
-  upvoteCount: s.upvote_count || 0,
+  upvoteCount: Number(s.upvote_count || 0),
+  userVoted,
   adminComment: s.admin_comment || "",
   createdAt: s.created_at,
 });
@@ -29,38 +29,55 @@ export const getSuggestions = async (req, res) => {
     return res.status(500).json({ success: false, message: error.message });
   }
 
+  const { data: userVotes, error: votesError } = await supabase
+    .from("suggestion_votes")
+    .select("suggestion_id")
+    .eq("user_id", req.user.id);
+
+  if (votesError) {
+    return res.status(500).json({ success: false, message: votesError.message });
+  }
+
+  const votedSuggestionIds = new Set((userVotes || []).map((vote) => vote.suggestion_id));
+
   return res.status(200).json({
     success: true,
-    data: (data || []).map(mapSuggestionFromSupabase),
+    data: (data || []).map((suggestion) =>
+      mapSuggestionFromSupabase(suggestion, votedSuggestionIds.has(suggestion.id))
+    ),
   });
 };
 
 export const submitSuggestion = async (req, res) => {
   const { title, description, category, dietary } = req.body;
-  const userId = req.user ? (req.user.id || req.user._id) : null;
-  const submittedBy = req.user?.name || "Student";
+  const userId = req.user.id;
+  const submittedBy = req.user.name;
+  const categories = ["Breakfast", "Lunch", "Snacks", "Dinner", "Special Meal"];
+  const dietaryOptions = ["Veg", "Non-Veg", "Jain", "Special"];
 
-  if (!title || !description || !category) {
-    return res.status(400).json({ success: false, message: "Title, description, and category are required." });
+  if (
+    typeof title !== "string" ||
+    !title.trim() ||
+    title.trim().length > 100 ||
+    typeof description !== "string" ||
+    !description.trim() ||
+    description.trim().length > 500 ||
+    !categories.includes(category) ||
+    !dietaryOptions.includes(dietary || "Veg")
+  ) {
+    return res.status(400).json({
+      success: false,
+      message: "Provide a valid title, description, category, and dietary preference.",
+    });
   }
 
   if (!isSupabaseConfigured() || !supabase) {
     return res.status(503).json({ success: false, message: "Supabase database is not configured." });
   }
 
-  let validUserId = null;
-  if (userId) {
-    const { data: userRow } = await supabase
-      .from("users")
-      .select("id")
-      .eq("id", userId)
-      .maybeSingle();
-    if (userRow) validUserId = userRow.id;
-  }
-
   const newRecord = {
     id: `sug_${Date.now()}`,
-    user_id: validUserId,
+    user_id: userId,
     submitted_by: submittedBy,
     title: title.trim(),
     description: description.trim(),
@@ -92,11 +109,7 @@ export const submitSuggestion = async (req, res) => {
 
 export const voteSuggestion = async (req, res) => {
   const { id } = req.params;
-  const userId = req.user ? (req.user.id || req.user._id) : null;
-
-  if (!userId) {
-    return res.status(401).json({ success: false, message: "Authentication required to vote." });
-  }
+  const userId = req.user.id;
 
   if (!isSupabaseConfigured() || !supabase) {
     return res.status(503).json({ success: false, message: "Supabase database is not configured." });
@@ -116,24 +129,23 @@ export const voteSuggestion = async (req, res) => {
     return res.status(404).json({ success: false, message: "Suggestion not found." });
   }
 
-  const upvoteList = Array.isArray(item.upvotes) ? [...item.upvotes] : [];
-  const existingIdx = upvoteList.indexOf(userId);
-  let hasVoted = false;
+  const { error: insertErr } = await supabase
+    .from("suggestion_votes")
+    .insert({ suggestion_id: id, user_id: userId });
 
-  if (existingIdx > -1) {
-    upvoteList.splice(existingIdx, 1);
-    hasVoted = false;
-  } else {
-    upvoteList.push(userId);
-    hasVoted = true;
+  if (insertErr?.code === "23505") {
+    return res.status(409).json({ success: false, message: "You have already upvoted this suggestion." });
+  }
+
+  if (insertErr) {
+    return res.status(500).json({ success: false, message: insertErr.message });
   }
 
   const { data: updated, error: updateErr } = await supabase
     .from("suggestions")
-    .update({ upvotes: upvoteList, upvote_count: upvoteList.length })
+    .select("*")
     .eq("id", id)
-    .select()
-    .single();
+    .maybeSingle();
 
   if (updateErr) {
     return res.status(500).json({ success: false, message: updateErr.message });
@@ -141,8 +153,8 @@ export const voteSuggestion = async (req, res) => {
 
   return res.status(200).json({
     success: true,
-    message: hasVoted ? "Upvote added!" : "Upvote removed.",
-    data: mapSuggestionFromSupabase(updated),
+    message: "Upvote recorded.",
+    data: mapSuggestionFromSupabase(updated, true),
   });
 };
 
@@ -154,9 +166,28 @@ export const updateSuggestionStatus = async (req, res) => {
     return res.status(503).json({ success: false, message: "Supabase database is not configured." });
   }
 
+  const allowedStatuses = ["Under Review", "Approved", "Rejected"];
+  if (status !== undefined && !allowedStatuses.includes(status)) {
+    return res.status(400).json({
+      success: false,
+      message: "Status must be Under Review, Approved, or Rejected.",
+    });
+  }
+
+  if (adminComment !== undefined && typeof adminComment !== "string") {
+    return res.status(400).json({ success: false, message: "Admin comment must be text." });
+  }
+
   const updatePayload = {};
   if (status) updatePayload.status = status;
   if (adminComment !== undefined) updatePayload.admin_comment = adminComment;
+  if (typeof adminComment === "string" && adminComment.length > 500) {
+    return res.status(400).json({ success: false, message: "Admin comment must be 500 characters or fewer." });
+  }
+
+  if (Object.keys(updatePayload).length === 0) {
+    return res.status(400).json({ success: false, message: "Provide a status or admin comment to update." });
+  }
 
   const { data: updated, error } = await supabase
     .from("suggestions")

@@ -15,6 +15,7 @@ export default function Suggestions() {
   const [suggestions, setSuggestions] = useState([]);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState("");
+  const [votingIds, setVotingIds] = useState([]);
   const [showForm, setShowForm] = useState(false);
   const [form, setForm] = useState({ title: "", category: categories[2], dietary: "Veg", description: "" });
   const [error, setError] = useState("");
@@ -45,6 +46,8 @@ export default function Suggestions() {
       return;
     }
 
+    if (votingIds.includes(id)) return;
+    setVotingIds((prev) => [...prev, id]);
     try {
       const res = await suggestionsApi.vote(id);
       if (res?.data) {
@@ -55,6 +58,8 @@ export default function Suggestions() {
       }
     } catch (err) {
       toast.error(err?.message || "Failed to record vote. Make sure you are logged in and backend is running.");
+    } finally {
+      setVotingIds((prev) => prev.filter((votingId) => votingId !== id));
     }
   };
 
@@ -85,8 +90,6 @@ export default function Suggestions() {
   };
 
   const sorted = [...suggestions].sort((a, b) => (b.upvoteCount ?? b.votes ?? 0) - (a.upvoteCount ?? a.votes ?? 0));
-  const currentUserId = user?.id || user?._id;
-
   return (
     <div className="space-y-6 pb-12 animate-fade-in">
       {/* Header */}
@@ -120,6 +123,7 @@ export default function Suggestions() {
             <input
               type="text"
               required
+              maxLength={100}
               value={form.title}
               onChange={(e) => setForm({ ...form, title: e.target.value })}
               className="w-full bg-surface-muted/40 border border-border rounded-xl px-3.5 py-2.5 text-sm text-ink-primary focus:outline-none focus:border-primary"
@@ -159,6 +163,7 @@ export default function Suggestions() {
             <label className="text-xs font-bold block mb-1">Why should this be added? *</label>
             <textarea
               required
+              maxLength={500}
               value={form.description}
               onChange={(e) => setForm({ ...form, description: e.target.value })}
               rows={3}
@@ -203,8 +208,8 @@ export default function Suggestions() {
             <FoodSuggestion
               key={s.id || s._id}
               suggestion={s}
-              currentUserId={currentUserId}
               onVote={handleVote}
+              isVoting={votingIds.includes(s.id || s._id)}
             />
           ))
         )}

@@ -11,9 +11,9 @@ import { restrictTo } from "../middleware/roleMiddleware.js";
 
 const router = express.Router();
 
-router.get("/", getSuggestions);
-router.post("/", protect, submitSuggestion);
-router.post("/:id/vote", protect, voteSuggestion);
+router.get("/", protect, getSuggestions);
+router.post("/", protect, restrictTo("student"), submitSuggestion);
+router.post("/:id/vote", protect, restrictTo("student"), voteSuggestion);
 router.put("/:id", protect, restrictTo("admin"), updateSuggestionStatus);
 router.put("/admin/:id", protect, restrictTo("admin"), updateSuggestionStatus);
 router.delete("/:id", protect, restrictTo("admin"), deleteSuggestion);

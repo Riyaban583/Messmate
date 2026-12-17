@@ -54,7 +54,7 @@ export const getAnalyticsSummary = async (req, res) => {
 
     const totalComplaints = complaints.length;
     const resolvedComplaints = complaints.filter(
-      (c) => c.status === "Resolved" || c.status === "Closed"
+      (c) => c.status === "Resolved"
     ).length;
     const pendingComplaints = totalComplaints - resolvedComplaints;
     const complaintResolutionRate =
@@ -124,7 +124,7 @@ export const getAnalyticsSummary = async (req, res) => {
       const cat = c.category || "Other";
       const entry = categoryMap.get(cat) || { category: cat, count: 0, resolved: 0 };
       entry.count += 1;
-      if (c.status === "Resolved" || c.status === "Closed") {
+      if (c.status === "Resolved") {
         entry.resolved += 1;
       }
       categoryMap.set(cat, entry);

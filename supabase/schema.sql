@@ -62,7 +62,7 @@ CREATE TABLE IF NOT EXISTS public.complaints (
     category VARCHAR(100) NOT NULL,
     meal VARCHAR(50) DEFAULT 'General',
     priority VARCHAR(20) DEFAULT 'Medium' CHECK (priority IN ('Low', 'Medium', 'High', 'Urgent')),
-    status VARCHAR(50) DEFAULT 'Submitted' CHECK (status IN ('Pending', 'Submitted', 'Under Review', 'In Progress', 'Resolved', 'Closed', 'Rejected')),
+    status VARCHAR(50) DEFAULT 'Pending' CHECK (status IN ('Pending', 'Under Review', 'In Progress', 'Resolved')),
     title VARCHAR(255) NOT NULL,
     description TEXT NOT NULL,
     admin_response TEXT DEFAULT '',
@@ -88,6 +88,39 @@ CREATE TABLE IF NOT EXISTS public.suggestions (
     admin_comment TEXT DEFAULT '',
     created_at TIMESTAMPTZ DEFAULT NOW()
 );
+
+-- A unique row per suggestion and student prevents duplicate upvotes.
+CREATE TABLE IF NOT EXISTS public.suggestion_votes (
+    suggestion_id TEXT NOT NULL REFERENCES public.suggestions(id) ON DELETE CASCADE,
+    user_id TEXT NOT NULL REFERENCES public.users(id) ON DELETE CASCADE,
+    created_at TIMESTAMPTZ DEFAULT NOW(),
+    PRIMARY KEY (suggestion_id, user_id)
+);
+
+CREATE OR REPLACE FUNCTION public.update_suggestion_upvote_count()
+RETURNS TRIGGER
+LANGUAGE plpgsql
+SET search_path = public
+AS $$
+BEGIN
+    IF TG_OP = 'INSERT' THEN
+        UPDATE public.suggestions
+        SET upvote_count = COALESCE(upvote_count, 0) + 1
+        WHERE id = NEW.suggestion_id;
+        RETURN NEW;
+    END IF;
+
+    UPDATE public.suggestions
+    SET upvote_count = GREATEST(upvote_count - 1, 0)
+    WHERE id = OLD.suggestion_id;
+    RETURN OLD;
+END;
+$$;
+
+DROP TRIGGER IF EXISTS suggestion_votes_update_count ON public.suggestion_votes;
+CREATE TRIGGER suggestion_votes_update_count
+AFTER INSERT OR DELETE ON public.suggestion_votes
+FOR EACH ROW EXECUTE FUNCTION public.update_suggestion_upvote_count();
 
 -- --------------------------------------------------------------------
 -- 6. FOOD_ITEMS TABLE (Food Catalog)
@@ -122,6 +155,7 @@ ALTER TABLE public.menus ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.feedbacks ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.complaints ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.suggestions ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.suggestion_votes ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.food_items ENABLE ROW LEVEL SECURITY;
 
 -- Permissive public policies for API backend access
