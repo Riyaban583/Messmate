@@ -1,11 +1,5 @@
 import { supabase, isSupabaseConfigured } from "../config/supabase.js";
 
-const isStatusConstraintViolation = (error) =>
-  error?.code === "23514" &&
-  [error.constraint, error.message, error.details].some(
-    (value) => typeof value === "string" && value.includes("complaints_status_check")
-  );
-
 const mapComplaintFromSupabase = (c) => ({
   id: c.id,
   userId: c.user_id,
@@ -15,8 +9,8 @@ const mapComplaintFromSupabase = (c) => ({
   category: c.category,
   meal: c.meal,
   priority: c.priority,
-  status: !c.status || c.status === "Pending"
-    ? "Submitted"
+  status: !c.status || c.status === "Submitted"
+    ? "Pending"
     : c.status === "Review"
       ? "Under Review"
       : c.status,
@@ -31,13 +25,33 @@ const mapComplaintFromSupabase = (c) => ({
 export const submitComplaint = async (req, res) => {
   try {
     const { category, meal, priority, title, description, isAnonymous } = req.body;
-    const userId = req.user ? (req.user.id || req.user._id) : null;
-    const studentName = isAnonymous ? "Anonymous Student" : (req.user?.name || "Student");
-    const studentEmail = req.user?.email || "";
-    const roomNumber = req.user?.roomNumber || "N/A";
+    const userId = req.user.id;
+    const studentName = isAnonymous ? "Anonymous Student" : req.user.name;
+    const studentEmail = req.user.email;
+    const roomNumber = req.user.roomNumber || "";
+    const categories = ["Food Quality", "Hygiene", "Quantity", "Staff Behavior", "Timing", "Other"];
+    const meals = ["Breakfast", "Lunch", "Snacks", "Dinner", "General"];
+    const priorities = ["Low", "Medium", "High", "Urgent"];
 
-    if (!category || !title || !description) {
-      return res.status(400).json({ success: false, message: "Category, title, and description are required." });
+    if (!categories.includes(category) || !meals.includes(meal || "General") || !priorities.includes(priority || "Medium")) {
+      return res.status(400).json({
+        success: false,
+        message: "Choose a valid category, meal, and priority.",
+      });
+    }
+
+    if (
+      typeof title !== "string" ||
+      !title.trim() ||
+      title.trim().length > 120 ||
+      typeof description !== "string" ||
+      !description.trim() ||
+      description.trim().length > 1000
+    ) {
+      return res.status(400).json({
+        success: false,
+        message: "Provide a title and description within the allowed length limits.",
+      });
     }
 
     if (!isSupabaseConfigured() || !supabase) {
@@ -73,21 +87,11 @@ export const submitComplaint = async (req, res) => {
       created_at: new Date().toISOString(),
     };
 
-    let { data: created, error } = await supabase
+    const { data: created, error } = await supabase
       .from("complaints")
       .insert([newRecord])
       .select()
       .single();
-
-    if (isStatusConstraintViolation(error)) {
-      const retry = await supabase
-        .from("complaints")
-        .insert([{ ...newRecord, status: "Submitted" }])
-        .select()
-        .single();
-      created = retry.data;
-      error = retry.error;
-    }
 
     if (error) {
       return res.status(500).json({ success: false, message: error.message });
@@ -156,12 +160,12 @@ export const getAdminComplaints = async (req, res) => {
 export const updateComplaintStatus = async (req, res) => {
   const { id } = req.params;
   const { status, adminResponse } = req.body;
-  const allowedStatuses = ["Submitted", "Pending", "Under Review", "In Progress", "Resolved"];
+  const allowedStatuses = ["Pending", "Under Review", "In Progress", "Resolved"];
 
   if (status && !allowedStatuses.includes(status)) {
     return res.status(400).json({
       success: false,
-      message: "Status must be Submitted, Under Review, In Progress, or Resolved.",
+      message: "Status must be Pending, Under Review, In Progress, or Resolved.",
     });
   }
 
@@ -170,27 +174,16 @@ export const updateComplaintStatus = async (req, res) => {
   }
 
   const updatePayload = {};
-  if (status) updatePayload.status = status === "Submitted" ? "Pending" : status;
+  if (status) updatePayload.status = status;
   if (adminResponse !== undefined) updatePayload.admin_response = adminResponse;
   if (status) updatePayload.resolved_at = status === "Resolved" ? new Date().toISOString() : null;
 
-  let { data: updated, error } = await supabase
+  const { data: updated, error } = await supabase
     .from("complaints")
     .update(updatePayload)
     .eq("id", id)
     .select()
     .maybeSingle();
-
-  if (status === "Submitted" && isStatusConstraintViolation(error)) {
-    const retry = await supabase
-      .from("complaints")
-      .update({ ...updatePayload, status: "Submitted" })
-      .eq("id", id)
-      .select()
-      .maybeSingle();
-    updated = retry.data;
-    error = retry.error;
-  }
 
   if (error) {
     return res.status(500).json({ success: false, message: error.message });

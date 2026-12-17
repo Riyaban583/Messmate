@@ -1,8 +1,8 @@
 import React from "react";
-import { ThumbsUp, Sparkles, CheckCircle2, Heart, User, MessageSquare } from "lucide-react";
+import { ThumbsUp, Sparkles, User } from "lucide-react";
 
-export default function FoodSuggestion({ suggestion, currentUserId, onVote }) {
-  const isVoted = suggestion.upvotes && suggestion.upvotes.includes(currentUserId);
+export default function FoodSuggestion({ suggestion, onVote, isVoting = false }) {
+  const isVoted = Boolean(suggestion.userVoted);
   const upvoteCount = suggestion.upvoteCount ?? (suggestion.votes || 0);
 
   return (
@@ -50,15 +50,17 @@ export default function FoodSuggestion({ suggestion, currentUserId, onVote }) {
         <div className="self-start sm:self-center shrink-0">
           <button
             type="button"
-            onClick={() => onVote?.(suggestion.id)}
-            className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer shadow-xs ${
+            disabled={isVoted || isVoting}
+            onClick={() => onVote?.(suggestion.id || suggestion._id)}
+            aria-pressed={isVoted}
+            className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold transition-all shadow-xs disabled:cursor-not-allowed disabled:opacity-70 ${
               isVoted
                 ? "bg-primary text-white shadow-primary-500/25 scale-[1.03]"
                 : "bg-surface-muted text-ink-secondary hover:bg-primary-50 hover:text-primary border border-border/70"
             }`}
           >
             <ThumbsUp size={16} className={isVoted ? "fill-white" : ""} />
-            <span>{upvoteCount} Upvotes</span>
+            <span>{isVoted ? `Upvoted · ${upvoteCount} votes` : `${upvoteCount} Upvotes`}</span>
           </button>
         </div>
       </div>

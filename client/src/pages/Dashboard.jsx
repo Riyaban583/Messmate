@@ -53,6 +53,7 @@ export default function Dashboard() {
   const [myFeedbacks, setMyFeedbacks] = useState([]);
   const [myComplaints, setMyComplaints] = useState([]);
   const [suggestions, setSuggestions] = useState([]);
+  const [votingIds, setVotingIds] = useState([]);
   const [loading, setLoading] = useState(true);
   const [menuError, setMenuError] = useState("");
 
@@ -118,20 +119,26 @@ export default function Dashboard() {
   };
 
   const handleVote = async (id) => {
+    if (votingIds.includes(id) || suggestions.some((item) => (item.id === id || item._id === id) && item.userVoted)) {
+      return;
+    }
+
+    setVotingIds((prev) => [...prev, id]);
     try {
       const res = await suggestionsApi.vote(id);
       if (res?.data) {
         setSuggestions((prev) =>
           prev.map((item) => (item.id === id || item._id === id ? res.data : item))
         );
-        toast.success(res.message || "Vote updated.");
+        toast.success(res.message || "Upvote recorded.");
       }
     } catch (err) {
-      toast.error(err?.message || "Failed to update vote.");
+      toast.error(err?.message || "Failed to record upvote.");
+    } finally {
+      setVotingIds((prev) => prev.filter((votingId) => votingId !== id));
     }
   };
 
-  const currentUserId = user?.id || user?._id;
   const topSuggestions = [...suggestions]
     .sort((a, b) => (b.upvoteCount ?? 0) - (a.upvoteCount ?? 0))
     .slice(0, 3);
@@ -409,7 +416,8 @@ export default function Dashboard() {
           ) : (
             <div className="space-y-2">
               {topSuggestions.map((sug) => {
-                const isVoted = Array.isArray(sug.upvotes) && currentUserId && sug.upvotes.includes(currentUserId);
+                const isVoted = Boolean(sug.userVoted);
+                const suggestionId = sug.id || sug._id;
                 return (
                   <div
                     key={sug.id || sug._id}
@@ -423,8 +431,10 @@ export default function Dashboard() {
                     </div>
                     <button
                       type="button"
-                      onClick={() => handleVote(sug.id)}
-                      className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-semibold border transition-colors cursor-pointer shrink-0 ${isVoted
+                      disabled={isVoted || votingIds.includes(suggestionId)}
+                      onClick={() => handleVote(suggestionId)}
+                      aria-pressed={isVoted}
+                      className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-semibold border transition-colors cursor-pointer shrink-0 disabled:cursor-not-allowed disabled:opacity-70 ${isVoted
                           ? "bg-primary text-white border-primary"
                           : "bg-white text-ink-secondary border-border hover:border-primary/40 hover:text-primary"
                         }`}

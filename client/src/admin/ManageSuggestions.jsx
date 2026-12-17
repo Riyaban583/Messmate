@@ -15,6 +15,8 @@ export default function ManageSuggestions() {
   const [error, setError] = useState("");
   const [deleteId, setDeleteId] = useState(null);
   const [deleting, setDeleting] = useState(false);
+  const [commentDrafts, setCommentDrafts] = useState({});
+  const [updatingId, setUpdatingId] = useState(null);
 
   useEffect(() => {
     const fetchSuggestions = async () => {
@@ -36,14 +38,18 @@ export default function ManageSuggestions() {
   }, []);
 
   const handleUpdate = async (id, status, adminComment) => {
+    setUpdatingId(id);
     try {
       const res = await suggestionsApi.adminUpdate(id, { status, adminComment });
       toast.success(res?.message || `Suggestion status updated to ${status}`);
       setSuggestions((prev) =>
         prev.map((s) => (s.id === id || s._id === id ? (res?.data || { ...s, status, adminComment }) : s))
       );
+      setCommentDrafts((prev) => ({ ...prev, [id]: res?.data?.adminComment ?? adminComment }));
     } catch (err) {
       toast.error(err?.message || "Failed to update suggestion on server.");
+    } finally {
+      setUpdatingId(null);
     }
   };
 
@@ -132,8 +138,9 @@ export default function ManageSuggestions() {
               <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 pt-1">
                 <select
                   value={s.status}
-                  onChange={(e) => handleUpdate(s.id || s._id, e.target.value, s.adminComment)}
-                  className="input-field sm:w-44 py-2 text-xs font-semibold"
+                  disabled={updatingId === (s.id || s._id)}
+                  onChange={(e) => handleUpdate(s.id || s._id, e.target.value, commentDrafts[s.id || s._id] ?? s.adminComment ?? "")}
+                  className="input-field sm:w-44 py-2 text-xs font-semibold disabled:opacity-60"
                 >
                   {statuses.map((st) => (
                     <option key={st}>{st}</option>
@@ -141,15 +148,25 @@ export default function ManageSuggestions() {
                 </select>
 
                 <input
-                  defaultValue={s.adminComment}
-                  onBlur={(e) => {
-                    if (e.target.value !== (s.adminComment || "")) {
-                      handleUpdate(s.id || s._id, s.status, e.target.value);
-                    }
-                  }}
+                  value={commentDrafts[s.id || s._id] ?? s.adminComment ?? ""}
+                  maxLength={500}
+                  disabled={updatingId === (s.id || s._id)}
+                  onChange={(e) => setCommentDrafts((prev) => ({ ...prev, [s.id || s._id]: e.target.value }))}
                   placeholder="Add admin comment (e.g. Added to Saturday Dinner menu)..."
-                  className="input-field flex-1 py-2 text-xs"
+                  className="input-field flex-1 py-2 text-xs disabled:opacity-60"
                 />
+
+                <button
+                  type="button"
+                  disabled={
+                    updatingId === (s.id || s._id) ||
+                    (commentDrafts[s.id || s._id] ?? s.adminComment ?? "") === (s.adminComment || "")
+                  }
+                  onClick={() => handleUpdate(s.id || s._id, s.status, commentDrafts[s.id || s._id] ?? "")}
+                  className="btn-outline text-xs py-2 whitespace-nowrap disabled:opacity-50 disabled:cursor-not-allowed"
+                >
+                  {updatingId === (s.id || s._id) ? "Saving..." : "Save Note"}
+                </button>
 
                 <button
                   type="button"

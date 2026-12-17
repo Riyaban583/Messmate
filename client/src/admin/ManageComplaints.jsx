@@ -5,10 +5,10 @@ import { complaintsApi } from "../services/api";
 import { useToast } from "../context/ToastContext";
 import { AlertCircle, CheckCircle2, ShieldAlert, User, Search } from "lucide-react";
 
-const statuses = ["Submitted", "Under Review", "In Progress", "Resolved"];
+const statuses = ["Pending", "Under Review", "In Progress", "Resolved"];
 
 const normalizeStatus = (status) => {
-  if (!status || status === "Pending") return "Submitted";
+  if (!status || status === "Submitted") return "Pending";
   if (status === "Review") return "Under Review";
   return status;
 };
@@ -125,7 +125,7 @@ export default function ManageComplaints() {
                   : "border-border text-ink-secondary hover:bg-surface-muted bg-surface-muted/40"
               }`}
             >
-              {s === "Under Review" ? "Review" : s}
+              {s}
             </button>
           ))}
         </div>
@@ -208,7 +208,7 @@ export default function ManageComplaints() {
                             : "bg-white text-ink-secondary border-border hover:bg-surface-muted"
                         }`}
                       >
-                        {status === "Under Review" ? "Review" : status}
+                        {status}
                       </button>
                     );
                   })}

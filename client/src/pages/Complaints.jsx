@@ -82,15 +82,8 @@ export default function Complaints() {
     const catMatch = (c.category || "").toLowerCase().includes(searchQuery.toLowerCase());
 
     const matchesSearch = titleMatch || descMatch || catMatch;
-    const normalizedStatus =
-      !c.status || c.status === "Pending"
-        ? "submitted"
-        : c.status.toLowerCase() === "under review"
-          ? "review"
-          : c.status.toLowerCase() === "in progress"
-            ? "progress"
-            : c.status.toLowerCase();
-    const matchesStatus = statusFilter === "all" ? true : normalizedStatus === statusFilter;
+    const normalizedStatus = (c.status || "Pending") === "Submitted" ? "Pending" : c.status || "Pending";
+    const matchesStatus = statusFilter === "all" || normalizedStatus === statusFilter;
     return matchesSearch && matchesStatus;
   });
 
@@ -131,6 +124,7 @@ export default function Complaints() {
             <input
               type="text"
               required
+              maxLength={120}
               value={form.title}
               onChange={(e) => setForm({ ...form, title: e.target.value })}
               className="w-full bg-surface-muted/40 border border-border rounded-xl px-3.5 py-2.5 text-sm text-ink-primary focus:outline-none focus:border-primary"
@@ -169,6 +163,7 @@ export default function Complaints() {
             <label className="text-xs font-bold block mb-1">Detailed Description *</label>
             <textarea
               required
+              maxLength={1000}
               value={form.description}
               onChange={(e) => setForm({ ...form, description: e.target.value })}
               rows={3}
@@ -239,10 +234,10 @@ export default function Complaints() {
         <div className="flex items-center gap-1 overflow-x-auto pb-1 sm:pb-0">
           {[
             { id: "all", label: "All Tickets" },
-            { id: "submitted", label: "Submitted" },
-            { id: "review", label: "Review" },
-            { id: "progress", label: "In Progress" },
-            { id: "resolved", label: "Resolved" },
+            { id: "Pending", label: "Pending" },
+            { id: "Under Review", label: "Under Review" },
+            { id: "In Progress", label: "In Progress" },
+            { id: "Resolved", label: "Resolved" },
           ].map((st) => (
             <button
               key={st.id}
@@ -275,7 +270,7 @@ export default function Complaints() {
           <div className="card text-center py-12 text-ink-muted space-y-1.5 bg-white">
             <CheckCircle2 size={36} className="mx-auto text-emerald-500 mb-1" />
             <p className="font-bold text-ink-primary text-sm">No complaints found.</p>
-            <p className="text-xs">All mess services are operating smoothly.</p>
+            <p className="text-xs">No complaint tickets match this view.</p>
           </div>
         ) : (
           paginatedComplaints.map((c) => <ComplaintCard key={c.id || c._id} complaint={c} />)
