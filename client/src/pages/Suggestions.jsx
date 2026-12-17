@@ -85,7 +85,7 @@ export default function Suggestions() {
   };
 
   const sorted = [...suggestions].sort((a, b) => (b.upvoteCount ?? b.votes ?? 0) - (a.upvoteCount ?? a.votes ?? 0));
-  const currentUserId = user?.id || user?._id || "user-student-1";
+  const currentUserId = user?.id || user?._id;
 
   return (
     <div className="space-y-6 pb-12 animate-fade-in">

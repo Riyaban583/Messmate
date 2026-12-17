@@ -151,14 +151,6 @@ CREATE POLICY "Public All Access Food Items" ON public.food_items FOR ALL USING 
 -- SEED DATA SETUP
 -- --------------------------------------------------------------------
 
--- Seed Users (Demo Student & Demo Admin)
--- Passwords hash for 'password123'
-INSERT INTO public.users (id, name, email, password_hash, role, hostel_id, room_number)
-VALUES 
-  ('user-student-1', 'Aarav Sharma', 'student@hostel.edu', '$2a$10$e8W1jE7/1xU5mD1rB6Z.e.V3v.7K6yW8Xz9G1a2b3c4d5e6f7g8h', 'student', 'Block-A', '302'),
-  ('user-admin-1', 'Mess Warden Staff', 'admin@hostel.edu', '$2a$10$e8W1jE7/1xU5mD1rB6Z.e.V3v.7K6yW8Xz9G1a2b3c4d5e6f7g8h', 'admin', 'Central-Mess', '101')
-ON CONFLICT (email) DO NOTHING;
-
 -- Seed Weekly Menu
 INSERT INTO public.menus (day, date, meals, is_published)
 VALUES

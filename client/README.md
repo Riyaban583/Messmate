@@ -16,7 +16,7 @@ The production build uses the deployed Render API by default. In Vercel, set `VI
 
 ## Current state
 
-The backend (`../server`) hasn't been built yet (see `../phases.md` — Phase 1 is next). Every page currently reads from `src/services/mockData.js` so the UI is fully clickable and reviewable on its own. Each place that will call the real API is marked with a `// TODO: replace with ...Api.method(...)` comment pointing at the matching function already defined in `src/services/api.js`.
+The backend (`../server`) hasn't been built yet (see `../phases.md` — Phase 1 is next). The frontend is wired to the live API through `src/services/api.js`. Run the backend and provide Supabase environment variables to use database-backed data.
 
 Swapping mock data for live data is a page-level change only — no component or design-system code needs to change.
 
@@ -27,7 +27,7 @@ src/
 ├── components/   # Reusable, presentational (Navbar, Rating, MenuCard, ComplaintCard, FoodSuggestion, KpiCard, StatusBadge, Button)
 ├── pages/        # Student-facing routes (Login, Register, Dashboard, Menu, Feedback, Complaints, Suggestions)
 ├── admin/        # Admin-facing routes (AdminDashboard, ManageMenu, ManageComplaints, ManageSuggestions, Analytics)
-├── services/     # api.js (real Axios client) + mockData.js (temporary)
+├── services/     # Live Axios API client
 ├── context/      # AuthContext
 ├── hooks/        # useAuth
 ├── utils/        # ratingColor.js — semantic color helpers shared by student + admin views

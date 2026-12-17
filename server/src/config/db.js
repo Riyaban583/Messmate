@@ -7,7 +7,7 @@ export const connectDB = async () => {
     console.log(`[MongoDB] Connected: ${conn.connection.host}`);
     return true;
   } catch (error) {
-    console.warn(`[MongoDB] Connection skipped/failed (${error.message}). Running in mock memory DB mode.`);
+    console.warn(`[MongoDB] Connection failed (${error.message}).`);
     return false;
   }
 };
