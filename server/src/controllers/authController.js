@@ -19,7 +19,7 @@ const generateToken = (user) => {
 
 export const register = async (req, res, next) => {
   try {
-    const { name, email, password, role = "student", roomNumber = "" } = req.body;
+    const { name, email, password, roomNumber = "" } = req.body;
 
     if (!name || !email || !password) {
       return res.status(400).json({ success: false, message: "Please provide all required fields." });
@@ -57,7 +57,7 @@ export const register = async (req, res, next) => {
       name: name.trim(),
       email: formattedEmail,
       password_hash: passwordHash,
-      role: role === "admin" ? "admin" : "student",
+      role: "student",
       room_number: roomNumber,
       hostel_id: "Block-A",
     };
@@ -93,10 +93,17 @@ export const register = async (req, res, next) => {
 
 export const login = async (req, res, next) => {
   try {
-    const { email, password, role, name, authProvider } = req.body;
+    const { email, password, authProvider } = req.body;
     const isGoogleAuth = authProvider === "google";
 
-    if (!email || (!password && !isGoogleAuth)) {
+    if (isGoogleAuth) {
+      return res.status(501).json({
+        success: false,
+        message: "Google sign-in is not configured. Please use an institutional email and password.",
+      });
+    }
+
+    if (!email || !password) {
       return res.status(400).json({ success: false, message: "Please enter email and password." });
     }
 
@@ -117,22 +124,6 @@ export const login = async (req, res, next) => {
     }
 
     if (user) {
-      if (isGoogleAuth) {
-        const token = generateToken(user);
-        return res.status(200).json({
-          success: true,
-          message: "Signed in with Google successfully!",
-          token,
-          user: {
-            id: user.id,
-            name: user.name,
-            email: user.email,
-            role: user.role,
-            roomNumber: user.room_number,
-          },
-        });
-      }
-
       let isMatch = false;
       try {
         isMatch = await bcrypt.compare(password, user.password_hash);
@@ -140,11 +131,7 @@ export const login = async (req, res, next) => {
         isMatch = false;
       }
 
-      // Allow seeded demo password 'password123' for demo accounts
-      const isSeededDemo =
-        (user.id === "user-student-1" || user.id === "user-admin-1") && password === "password123";
-
-      if (isMatch || isSeededDemo) {
+      if (isMatch) {
         const token = generateToken(user);
         return res.status(200).json({
           success: true,
@@ -161,44 +148,6 @@ export const login = async (req, res, next) => {
       }
 
       return res.status(401).json({ success: false, message: "Invalid email or password." });
-    }
-
-    if (isGoogleAuth) {
-      const salt = await bcrypt.genSalt(10);
-      const passwordHash = await bcrypt.hash(`google_${Date.now()}_${Math.random()}`, salt);
-      const userPayload = {
-        id: `usr_${Date.now()}`,
-        name: (name && name.trim()) || formattedEmail.split("@")[0] || "Student",
-        email: formattedEmail,
-        password_hash: passwordHash,
-        role: role === "admin" ? "admin" : "student",
-        room_number: "",
-        hostel_id: "Block-A",
-      };
-
-      const { data: createdUser, error: insertErr } = await supabase
-        .from("users")
-        .insert([userPayload])
-        .select()
-        .single();
-
-      if (insertErr) {
-        return res.status(500).json({ success: false, message: insertErr.message });
-      }
-
-      const token = generateToken(createdUser);
-      return res.status(200).json({
-        success: true,
-        message: "Google account registered and logged in!",
-        token,
-        user: {
-          id: createdUser.id,
-          name: createdUser.name,
-          email: createdUser.email,
-          role: createdUser.role,
-          roomNumber: createdUser.room_number,
-        },
-      });
     }
 
     return res.status(401).json({

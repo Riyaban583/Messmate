@@ -23,14 +23,9 @@ export function AuthProvider({ children }) {
             setUser(JSON.parse(storedUser));
           }
         } catch (err) {
-          // If offline or dev fallback, use cached user if valid token exists
-          if (storedUser) {
-            setUser(JSON.parse(storedUser));
-          } else {
-            localStorage.removeItem("messmate_token");
-            localStorage.removeItem("messmate_user");
-            setUser(null);
-          }
+          localStorage.removeItem("messmate_token");
+          localStorage.removeItem("messmate_user");
+          setUser(null);
         }
       }
       setLoading(false);

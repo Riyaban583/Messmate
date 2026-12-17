@@ -10,15 +10,6 @@ const emptyMealsTemplate = () => ({
   dinner: { time: "7:30 PM - 9:30 PM", items: [] },
 });
 
-const fallbackMeal = (items, time) => ({
-  time,
-  items: items.map((name) => ({
-    name,
-    dietary: "Veg",
-    calories: 300,
-  })),
-});
-
 const withEveningSnacks = (meals, day) => {
   const normalized = meals && typeof meals === "object" ? meals : {};
   const snacks = normalized.snacks && typeof normalized.snacks === "object"
@@ -76,79 +67,6 @@ const withEveningSnacks = (meals, day) => {
     },
   };
 };
-
-const fallbackWeeklyMenu = () => ({
-  Monday: {
-    day: "Monday",
-    isPublished: true,
-    meals: {
-      breakfast: fallbackMeal(["Pasta / Upma", "Banana", "Orange"], "7:30 AM - 9:30 AM"),
-      lunch: fallbackMeal(["Roti, Rice & Curd", "Kadhi Pakoda", "Radish Salad"], "12:30 PM - 2:30 PM"),
-      snacks: fallbackMeal(["Tea", "Biscuit", "Toast"], "5:00 PM - 6:00 PM"),
-      dinner: fallbackMeal(["Aloo Chole", "Puri", "Achari Onion", "Fried Chilli", "Kheer"], "7:30 PM - 9:30 PM"),
-    },
-  },
-  Tuesday: {
-    day: "Tuesday",
-    isPublished: true,
-    meals: {
-      breakfast: fallbackMeal(["Samosa / Aloo Kachori", "Red & Green Chutney"], "7:30 AM - 9:30 AM"),
-      lunch: fallbackMeal(["Aloo Methi", "Mixed Dal", "Rice"], "12:30 PM - 2:30 PM"),
-      snacks: fallbackMeal(["Tea", "Biscuit", "Toast", "Bhelpuri"], "5:00 PM - 6:00 PM"),
-      dinner: fallbackMeal(["Malai Kofta", "Jeera Rice", "Moong-Masoor Dal"], "7:30 PM - 9:30 PM"),
-    },
-  },
-  Wednesday: {
-    day: "Wednesday",
-    isPublished: true,
-    meals: {
-      breakfast: fallbackMeal(["Paratha (Onion / Gobi)"], "7:30 AM - 9:30 AM"),
-      lunch: fallbackMeal(["Aloo Palak", "Mixed Dal", "Veg Pulao", "Rice"], "12:30 PM - 2:30 PM"),
-      snacks: fallbackMeal(["Tea", "Biscuit", "Toast"], "5:00 PM - 6:00 PM"),
-      dinner: fallbackMeal(["Mixed Veg", "Dal Makhani", "Roti & Rice", "Gajar Halwa"], "7:30 PM - 9:30 PM"),
-    },
-  },
-  Thursday: {
-    day: "Thursday",
-    isPublished: true,
-    meals: {
-      breakfast: fallbackMeal(["Aloo Puri", "Raita"], "7:30 AM - 9:30 AM"),
-      lunch: fallbackMeal(["Rajma", "Cabbage Sabzi", "Rice"], "12:30 PM - 2:30 PM"),
-      snacks: fallbackMeal(["Tea", "Biscuit", "Toast"], "5:00 PM - 6:00 PM"),
-      dinner: fallbackMeal(["Matar Paneer", "Chole Dal", "Jeera Rice", "Roti", "Masoor Dal", "Makki Roti", "Gur"], "7:30 PM - 9:30 PM"),
-    },
-  },
-  Friday: {
-    day: "Friday",
-    isPublished: true,
-    meals: {
-      breakfast: fallbackMeal(["Fried Idli", "Coconut Chutney"], "7:30 AM - 9:30 AM"),
-      lunch: fallbackMeal(["Chole Rice", "Dal", "Roti"], "12:30 PM - 2:30 PM"),
-      snacks: fallbackMeal(["Tea", "Biscuit", "Toast"], "5:00 PM - 6:00 PM"),
-      dinner: fallbackMeal(["Aloo Paratha", "Tomato-Onion Chutney", "Curd", "Green Chutney", "Fried Rice"], "7:30 PM - 9:30 PM"),
-    },
-  },
-  Saturday: {
-    day: "Saturday",
-    isPublished: true,
-    meals: {
-      breakfast: fallbackMeal(["Cheela"], "7:30 AM - 9:30 AM"),
-      lunch: fallbackMeal(["Methi Paratha", "Curd", "Matar Paneer", "Chutney", "Fried Rice"], "12:30 PM - 2:30 PM"),
-      snacks: fallbackMeal(["Tea", "Biscuit", "Toast"], "5:00 PM - 6:00 PM"),
-      dinner: fallbackMeal(["Kadai Paneer", "Toor Dal", "Veg Biryani"], "7:30 PM - 9:30 PM"),
-    },
-  },
-  Sunday: {
-    day: "Sunday",
-    isPublished: true,
-    meals: {
-      breakfast: fallbackMeal(["Poha"], "7:30 AM - 9:30 AM"),
-      lunch: fallbackMeal(["Pav Bhaji", "Idli & Dosa with Sambar", "Dal Baati Churma", "Chole Matar & Aloo Tikki", "Golgappe"], "12:30 PM - 2:30 PM"),
-      snacks: fallbackMeal(["Tea", "Biscuit", "Toast"], "5:00 PM - 6:00 PM"),
-      dinner: fallbackMeal(["Gajar Matar", "Mixed Rice", "Chana Dal", "Roti"], "7:30 PM - 9:30 PM"),
-    },
-  },
-});
 
 const normalizeMealsPayload = (meals) => {
   if (!Array.isArray(meals)) return meals;
