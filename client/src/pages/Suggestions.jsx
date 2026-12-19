@@ -5,6 +5,7 @@ import { CardSkeleton } from "../components/LoadingSkeleton";
 import { suggestionsApi } from "../services/api";
 import { useAuth } from "../hooks/useAuth";
 import { useToast } from "../context/ToastContext";
+import MediaPicker from "../components/MediaPicker";
 
 const categories = ["Breakfast", "Lunch", "Snacks", "Dinner", "Special Meal"];
 
@@ -20,6 +21,8 @@ export default function Suggestions() {
   const [form, setForm] = useState({ title: "", category: categories[2], dietary: "Veg", description: "" });
   const [error, setError] = useState("");
   const [submitting, setSubmitting] = useState(false);
+  const [media, setMedia] = useState([]);
+  const [uploadProgress, setUploadProgress] = useState(null);
 
   useEffect(() => {
     const fetchSuggestions = async () => {
@@ -73,11 +76,21 @@ export default function Suggestions() {
     setSubmitting(true);
 
     try {
-      const res = await suggestionsApi.submit(form);
+      const payload = new FormData();
+      Object.entries(form).forEach(([key, value]) => payload.append(key, value));
+      media.forEach((file) => payload.append("media", file));
+      setUploadProgress(media.length ? 0 : null);
+      const res = await suggestionsApi.submit(payload, {
+        onUploadProgress: (event) => {
+          if (event.total) setUploadProgress(Math.round((event.loaded / event.total) * 100));
+        },
+      });
       if (res?.data) {
         setSuggestions((prev) => [res.data, ...prev]);
         toast.success(res.message || "Food suggestion submitted for community voting!");
         setForm({ title: "", category: categories[2], dietary: "Veg", description: "" });
+        setMedia([]);
+        setUploadProgress(null);
         setShowForm(false);
       }
     } catch (err) {
@@ -171,6 +184,8 @@ export default function Suggestions() {
               placeholder="Explain why students will love this dish and when it should be served..."
             />
           </div>
+
+          <MediaPicker files={media} onChange={setMedia} uploadProgress={uploadProgress} disabled={submitting} />
 
           {error && <p className="text-xs font-bold text-danger">{error}</p>}
 

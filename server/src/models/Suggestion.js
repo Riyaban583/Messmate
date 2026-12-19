@@ -22,7 +22,7 @@ const suggestionSchema = new mongoose.Schema(
     },
     status: {
       type: String,
-      enum: ["Under Review", "Approved", "Planned", "Rejected"],
+      enum: ["Under Review", "Approved", "Rejected", "Implemented"],
       default: "Under Review",
     },
     upvotes: [
@@ -33,6 +33,16 @@ const suggestionSchema = new mongoose.Schema(
     ],
     upvoteCount: { type: Number, default: 0 },
     adminComment: { type: String, default: "" },
+    evidence: {
+      type: [{
+        path: { type: String, required: true },
+        name: { type: String, required: true },
+        size: { type: Number, required: true },
+        mimeType: { type: String, required: true },
+        type: { type: String, enum: ["image", "video"], required: true },
+      }],
+      default: [],
+    },
   },
   { timestamps: true }
 );

@@ -49,20 +49,28 @@ Standard error response shape:
 
 | Method | Endpoint | Access | Description |
 |---|---|---|---|
-| POST | `/complaints` | Student | Submit a complaint |
+| POST | `/complaints` | Student | Submit a complaint with optional multipart `media` files |
 | GET | `/complaints/my` | Student | This student's complaints + status |
 | GET | `/admin/complaints` | Admin | All complaints, filterable by status/category/priority |
-| PUT | `/admin/complaints/:id/status` | Admin | Update status + optional admin response |
+| PUT | `/admin/complaints/:id/status` | Admin | Update status (`Pending`, `Under Review`, `Resolved`, or `Rejected`) + optional admin response |
+| DELETE | `/admin/complaints/:id` | Admin | Permanently delete a complaint and its stored evidence |
 
 ## Suggestions — `/api/suggestions`, `/api/admin/suggestions`
 
 | Method | Endpoint | Access | Description |
 |---|---|---|---|
-| POST | `/suggestions` | Student | Suggest a new food item |
+| POST | `/suggestions` | Student | Suggest a new food item with optional multipart `media` files |
 | GET | `/suggestions` | Authenticated | List suggestions with vote counts |
 | POST | `/suggestions/:id/vote` | Student | Upvote an existing suggestion (one vote per student) |
 | PUT | `/admin/suggestions/:id` | Admin | Approve / reject / mark implemented |
 | DELETE | `/admin/suggestions/:id` | Admin | Remove a suggestion |
+
+Evidence uploads accept up to 5 files (15 MB each, 40 MB combined): JPG/JPEG,
+PNG, WEBP, MP4, and WEBM. File MIME types and signatures are validated by the
+backend. API responses include metadata (`name`, `size`, `mimeType`, `type`)
+and short-lived signed `url` values; only storage paths and metadata are stored
+in Supabase. Run the evidence migration described in
+[`supabase_setup.md`](./supabase_setup.md) before enabling uploads.
 
 ## Admin Analytics — `/api/admin/analytics`
 

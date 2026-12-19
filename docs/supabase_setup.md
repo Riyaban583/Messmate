@@ -35,6 +35,12 @@ This guide provides step-by-step instructions to create your Supabase database a
 > - `suggestions`
 > - `food_items`
 
+For complaint and suggestion evidence, also run
+[`supabase/migrate-complaint-evidence.sql`](../supabase/migrate-complaint-evidence.sql)
+in the SQL Editor. It adds JSON metadata columns, updates the supported decision
+statuses, and creates the private `messmate-evidence` Storage bucket with a
+15 MB per-file limit and an image/video MIME allowlist.
+
 The setup no longer seeds ratings, feedback, complaints, or suggestions. For an existing
 database, run [`supabase/remove-demo-engagement.sql`](../supabase/remove-demo-engagement.sql)
 to remove the old sample menu ratings and known sample activity. It preserves all rows in
@@ -70,7 +76,10 @@ SUPABASE_PUBLISHABLE_KEY=your_publishable_key
 SUPABASE_SECRET_KEY=your_secret_key
 ```
 
-Use the secret key for server-side database access; keep it private and never commit `.env`.
+Use `SUPABASE_SECRET_KEY` or `SUPABASE_SERVICE_ROLE_KEY` for server-side database
+and private Storage access; keep it private and never commit `.env`. Evidence is
+uploaded by the backend and served using short-lived signed URLs. Do not put
+these keys in the frontend environment.
 Save the file.
 
 ---

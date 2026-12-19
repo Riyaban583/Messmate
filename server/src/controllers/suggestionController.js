@@ -1,4 +1,6 @@
+import { randomUUID } from "crypto";
 import { supabase, isSupabaseConfigured } from "../config/supabase.js";
+import { removeEvidence, uploadEvidence, withSignedEvidence } from "../services/evidenceStorage.js";
 
 const mapSuggestionFromSupabase = (s, userVoted = false) => ({
   id: s.id,
@@ -13,6 +15,7 @@ const mapSuggestionFromSupabase = (s, userVoted = false) => ({
   userVoted,
   adminComment: s.admin_comment || "",
   createdAt: s.created_at,
+  evidence: s.evidence || [],
 });
 
 export const getSuggestions = async (req, res) => {
@@ -40,12 +43,14 @@ export const getSuggestions = async (req, res) => {
 
   const votedSuggestionIds = new Set((userVotes || []).map((vote) => vote.suggestion_id));
 
-  return res.status(200).json({
-    success: true,
-    data: (data || []).map((suggestion) =>
-      mapSuggestionFromSupabase(suggestion, votedSuggestionIds.has(suggestion.id))
-    ),
-  });
+  try {
+    const suggestions = await Promise.all((data || []).map((suggestion) =>
+      withSignedEvidence(mapSuggestionFromSupabase(suggestion, votedSuggestionIds.has(suggestion.id)))
+    ));
+    return res.status(200).json({ success: true, data: suggestions });
+  } catch (error) {
+    return res.status(error.statusCode || 502).json({ success: false, message: error.message });
+  }
 };
 
 export const submitSuggestion = async (req, res) => {
@@ -75,8 +80,25 @@ export const submitSuggestion = async (req, res) => {
     return res.status(503).json({ success: false, message: "Supabase database is not configured." });
   }
 
+  const suggestionId = `sug_${randomUUID()}`;
+  let evidence;
+  let signedEvidence;
+  try {
+    evidence = await uploadEvidence(req.files || [], "suggestions", suggestionId);
+    signedEvidence = (await withSignedEvidence({ evidence })).evidence;
+  } catch (error) {
+    if (evidence) {
+      try {
+        await removeEvidence(evidence);
+      } catch (cleanupError) {
+        console.error("[Suggestion evidence cleanup failed]", cleanupError);
+      }
+    }
+    return res.status(error.statusCode || 500).json({ success: false, message: error.message });
+  }
+
   const newRecord = {
-    id: `sug_${Date.now()}`,
+    id: suggestionId,
     user_id: userId,
     submitted_by: submittedBy,
     title: title.trim(),
@@ -87,6 +109,7 @@ export const submitSuggestion = async (req, res) => {
     upvotes: [],
     upvote_count: 0,
     admin_comment: "",
+    evidence,
     created_at: new Date().toISOString(),
   };
 
@@ -97,14 +120,23 @@ export const submitSuggestion = async (req, res) => {
     .single();
 
   if (error) {
+    try {
+      await removeEvidence(evidence);
+    } catch (cleanupError) {
+      console.error("[Suggestion evidence cleanup failed]", cleanupError);
+    }
     return res.status(500).json({ success: false, message: error.message });
   }
 
-  return res.status(201).json({
-    success: true,
-    message: "Food suggestion submitted for community voting!",
-    data: mapSuggestionFromSupabase(created),
-  });
+  try {
+    return res.status(201).json({
+      success: true,
+      message: "Food suggestion submitted for community voting!",
+      data: { ...mapSuggestionFromSupabase(created), evidence: signedEvidence },
+    });
+  } catch (error) {
+    return res.status(error.statusCode || 502).json({ success: false, message: error.message });
+  }
 };
 
 export const voteSuggestion = async (req, res) => {
@@ -166,11 +198,11 @@ export const updateSuggestionStatus = async (req, res) => {
     return res.status(503).json({ success: false, message: "Supabase database is not configured." });
   }
 
-  const allowedStatuses = ["Under Review", "Approved", "Rejected"];
+  const allowedStatuses = ["Under Review", "Approved", "Rejected", "Implemented"];
   if (status !== undefined && !allowedStatuses.includes(status)) {
     return res.status(400).json({
       success: false,
-      message: "Status must be Under Review, Approved, or Rejected.",
+      message: "Status must be Under Review, Approved, Rejected, or Implemented.",
     });
   }
 
@@ -204,11 +236,15 @@ export const updateSuggestionStatus = async (req, res) => {
     return res.status(404).json({ success: false, message: "Suggestion not found." });
   }
 
-  return res.status(200).json({
-    success: true,
-    message: "Suggestion status updated.",
-    data: mapSuggestionFromSupabase(updated),
-  });
+  try {
+    return res.status(200).json({
+      success: true,
+      message: "Suggestion status updated.",
+      data: await withSignedEvidence(mapSuggestionFromSupabase(updated)),
+    });
+  } catch (error) {
+    return res.status(error.statusCode || 502).json({ success: false, message: error.message });
+  }
 };
 
 export const deleteSuggestion = async (req, res) => {
@@ -218,8 +254,26 @@ export const deleteSuggestion = async (req, res) => {
     return res.status(503).json({ success: false, message: "Supabase database is not configured." });
   }
 
-  const { error } = await supabase.from("suggestions").delete().eq("id", id);
+  const { data: suggestion, error: findError } = await supabase
+    .from("suggestions")
+    .select("evidence")
+    .eq("id", id)
+    .maybeSingle();
 
+  if (findError) {
+    return res.status(500).json({ success: false, message: findError.message });
+  }
+  if (!suggestion) {
+    return res.status(404).json({ success: false, message: "Suggestion not found." });
+  }
+
+  try {
+    await removeEvidence(suggestion.evidence || []);
+  } catch (error) {
+    return res.status(502).json({ success: false, message: error.message });
+  }
+
+  const { error } = await supabase.from("suggestions").delete().eq("id", id);
   if (error) {
     return res.status(500).json({ success: false, message: error.message });
   }

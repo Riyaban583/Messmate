@@ -2,25 +2,12 @@ import React from "react";
 import { Clock, MessageSquare } from "lucide-react";
 import { formatDate } from "../utils/formatDate";
 import StatusBadge from "./StatusBadge";
+import EvidenceGallery from "./EvidenceGallery";
 
 export default function ComplaintCard({ complaint }) {
   const status = !complaint.status || complaint.status === "Submitted" ? "Pending" : complaint.status;
-  const getStatusStep = (status) => {
-    switch (status) {
-      case "Pending":
-        return 1;
-      case "Under Review":
-        return 2;
-      case "In Progress":
-        return 3;
-      case "Resolved":
-        return 4;
-      default:
-        return 2;
-    }
-  };
-
-  const currentStep = getStatusStep(status);
+  const isRejected = status === "Rejected";
+  const currentStep = status === "Resolved" ? 3 : status === "Under Review" || status === "In Progress" ? 2 : 1;
 
   return (
     <div className="card space-y-3.5 border hover:border-border transition-all duration-200 bg-white">
@@ -73,15 +60,18 @@ export default function ComplaintCard({ complaint }) {
       </div>
       <div className="bg-surface-page/70 p-3 rounded-xl border border-border/60 space-y-2">
         <div className="flex items-center justify-between text-[11px] font-bold text-ink-muted uppercase tracking-wider">
-          <span>Ticket Resolution Progress</span>
+          <span>Ticket Resolution Status</span>
           <span className="text-primary font-extrabold">{status}</span>
         </div>
-        <div className="grid grid-cols-4 gap-1.5 text-center">
+        {isRejected ? (
+          <p className="rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-xs font-semibold text-rose-800">
+            This complaint was reviewed and rejected by mess management.
+          </p>
+        ) : <div className="grid grid-cols-3 gap-1.5 text-center">
           {[
             { step: 1, label: "Pending" },
             { step: 2, label: "Under Review" },
-            { step: 3, label: "In Progress" },
-            { step: 4, label: "Resolved" },
+            { step: 3, label: "Resolved" },
           ].map((s) => {
             const isPassed = s.step <= currentStep;
             const isCurrent = s.step === currentStep;
@@ -100,8 +90,10 @@ export default function ComplaintCard({ complaint }) {
               </div>
             );
           })}
-        </div>
+        </div>}
       </div>
+
+      <EvidenceGallery evidence={complaint.evidence} />
 
       {/* Admin Official Response */}
       {complaint.adminResponse && (

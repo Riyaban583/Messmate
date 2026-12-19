@@ -1,15 +1,21 @@
 import { useState, useEffect } from "react";
 import StatusBadge from "../components/StatusBadge";
 import { CardSkeleton } from "../components/LoadingSkeleton";
+import ConfirmModal from "../components/ConfirmModal";
 import { complaintsApi } from "../services/api";
 import { useToast } from "../context/ToastContext";
 import { AlertCircle, CheckCircle2, ShieldAlert, User, Search } from "lucide-react";
+import EvidenceGallery from "../components/EvidenceGallery";
+import { formatDate } from "../utils/formatDate";
 
-const statuses = ["Pending", "Under Review", "In Progress", "Resolved"];
+const statuses = ["Pending", "Under Review", "Resolved", "Rejected"];
+const categories = ["Food Quality", "Hygiene", "Taste", "Quantity", "Infrastructure", "Staff Behavior", "Timing", "Other"];
+const priorities = ["Low", "Medium", "High", "Urgent"];
 
 const normalizeStatus = (status) => {
   if (!status || status === "Submitted") return "Pending";
   if (status === "Review") return "Under Review";
+  if (status === "In Progress") return "Under Review";
   return status;
 };
 const PAGE_SIZE = 6;
@@ -18,12 +24,16 @@ export default function ManageComplaints() {
   const toast = useToast();
   const [complaints, setComplaints] = useState([]);
   const [filter, setFilter] = useState("All");
+  const [categoryFilter, setCategoryFilter] = useState("All");
+  const [priorityFilter, setPriorityFilter] = useState("All");
   const [searchQuery, setSearchQuery] = useState("");
   const [page, setPage] = useState(1);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [responseDrafts, setResponseDrafts] = useState({});
   const [updatingId, setUpdatingId] = useState(null);
+  const [deleteId, setDeleteId] = useState(null);
+  const [deleting, setDeleting] = useState(false);
 
   useEffect(() => {
     const fetchComplaints = async () => {
@@ -63,15 +73,32 @@ export default function ManageComplaints() {
     }
   };
 
+  const confirmRemove = async () => {
+    if (!deleteId) return;
+    setDeleting(true);
+    try {
+      await complaintsApi.adminRemove(deleteId);
+      setComplaints((prev) => prev.filter((complaint) => complaint.id !== deleteId && complaint._id !== deleteId));
+      setDeleteId(null);
+      toast.success("Complaint and its evidence were permanently deleted.");
+    } catch (err) {
+      toast.error(err?.message || "Failed to delete complaint.");
+    } finally {
+      setDeleting(false);
+    }
+  };
+
   const visible = complaints.filter((c) => {
     const matchesStatus = filter === "All" || normalizeStatus(c.status) === filter;
+    const matchesCategory = categoryFilter === "All" || c.category === categoryFilter;
+    const matchesPriority = priorityFilter === "All" || c.priority === priorityFilter;
     const q = searchQuery.trim().toLowerCase();
     const matchesSearch =
       !q ||
       (c.title || "").toLowerCase().includes(q) ||
       (c.description || "").toLowerCase().includes(q) ||
       (c.category || "").toLowerCase().includes(q);
-    return matchesStatus && matchesSearch;
+    return matchesStatus && matchesCategory && matchesPriority && matchesSearch;
   });
 
   const totalPages = Math.max(1, Math.ceil(visible.length / PAGE_SIZE));
@@ -129,6 +156,14 @@ export default function ManageComplaints() {
             </button>
           ))}
         </div>
+        <select aria-label="Filter by category" value={categoryFilter} onChange={(e) => { setCategoryFilter(e.target.value); setPage(1); }} className="input-field md:w-44 py-2 text-xs">
+          <option value="All">All categories</option>
+          {categories.map((category) => <option key={category}>{category}</option>)}
+        </select>
+        <select aria-label="Filter by priority" value={priorityFilter} onChange={(e) => { setPriorityFilter(e.target.value); setPage(1); }} className="input-field md:w-36 py-2 text-xs">
+          <option value="All">All priorities</option>
+          {priorities.map((priority) => <option key={priority}>{priority}</option>)}
+        </select>
       </div>
 
       {/* Complaints List */}
@@ -183,12 +218,19 @@ export default function ManageComplaints() {
                       Submitted by <strong>{c.isAnonymous ? "Anonymous Student" : (c.studentName || c.userName || "Student")}</strong>
                     </span>
                   </div>
+                  <div className="flex flex-wrap gap-x-3 gap-y-1 text-[11px] text-ink-muted">
+                    <span>{c.studentEmail || "Email unavailable"}</span>
+                    <span>Room {c.roomNumber || "N/A"}</span>
+                    <span>Submitted {formatDate(c.createdAt)}</span>
+                  </div>
                 </div>
 
                 <div className="shrink-0">
                   <StatusBadge status={c.status} />
                 </div>
               </div>
+
+              <EvidenceGallery evidence={c.evidence} />
 
               {/* Admin Response & Status Selector */}
               <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 pt-1">
@@ -229,6 +271,14 @@ export default function ManageComplaints() {
                 >
                   {isUpdating ? "Saving..." : "Save Response"}
                 </button>
+                <button
+                  type="button"
+                  disabled={isUpdating || deleting}
+                  onClick={() => setDeleteId(complaintId)}
+                  className="btn-danger text-xs py-2 whitespace-nowrap"
+                >
+                  Delete
+                </button>
               </div>
               </div>
             );
@@ -262,6 +312,15 @@ export default function ManageComplaints() {
           </div>
         </div>
       )}
+      <ConfirmModal
+        open={Boolean(deleteId)}
+        title="Permanently Delete Complaint"
+        message="This permanently removes the complaint and its uploaded evidence. This action cannot be undone."
+        confirmLabel="Delete Complaint"
+        loading={deleting}
+        onConfirm={confirmRemove}
+        onCancel={() => setDeleteId(null)}
+      />
     </div>
   );
 }

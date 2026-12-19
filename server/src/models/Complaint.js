@@ -12,7 +12,7 @@ const complaintSchema = new mongoose.Schema(
     roomNumber: { type: String, default: "N/A" },
     category: {
       type: String,
-      enum: ["Food Quality", "Hygiene", "Quantity", "Staff Behavior", "Timing", "Other"],
+      enum: ["Food Quality", "Hygiene", "Taste", "Quantity", "Infrastructure", "Staff Behavior", "Timing", "Other"],
       required: true,
     },
     meal: {
@@ -27,7 +27,7 @@ const complaintSchema = new mongoose.Schema(
     },
     status: {
       type: String,
-      enum: ["Pending", "Under Review", "In Progress", "Resolved"],
+      enum: ["Pending", "Under Review", "Resolved", "Rejected"],
       default: "Pending",
     },
     title: { type: String, required: true, trim: true, maxlength: 120 },
@@ -35,6 +35,16 @@ const complaintSchema = new mongoose.Schema(
     adminResponse: { type: String, default: "" },
     resolvedAt: { type: Date },
     isAnonymous: { type: Boolean, default: false },
+    evidence: {
+      type: [{
+        path: { type: String, required: true },
+        name: { type: String, required: true },
+        size: { type: Number, required: true },
+        mimeType: { type: String, required: true },
+        type: { type: String, enum: ["image", "video"], required: true },
+      }],
+      default: [],
+    },
   },
   { timestamps: true }
 );

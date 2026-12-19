@@ -5,8 +5,10 @@ import { CardSkeleton } from "../components/LoadingSkeleton";
 import { suggestionsApi } from "../services/api";
 import { useToast } from "../context/ToastContext";
 import { Lightbulb, ThumbsUp, Trash2, CheckCircle2, AlertCircle } from "lucide-react";
+import EvidenceGallery from "../components/EvidenceGallery";
+import { formatDate } from "../utils/formatDate";
 
-const statuses = ["Under Review", "Approved", "Rejected"];
+const statuses = ["Under Review", "Approved", "Rejected", "Implemented"];
 
 export default function ManageSuggestions() {
   const toast = useToast();
@@ -122,6 +124,7 @@ export default function ManageSuggestions() {
                   {s.description && <p className="text-xs text-ink-secondary">&ldquo;{s.description}&rdquo;</p>}
                   <p className="text-[11px] text-ink-muted">
                     Suggested by <strong>{s.submittedBy || "Student"}</strong>
+                    {" · "}{formatDate(s.createdAt)}
                   </p>
                 </div>
 
@@ -133,6 +136,8 @@ export default function ManageSuggestions() {
                   <StatusBadge status={s.status} />
                 </div>
               </div>
+
+              <EvidenceGallery evidence={s.evidence} />
 
               {/* Controls & Response */}
               <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 pt-1">

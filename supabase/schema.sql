@@ -62,11 +62,12 @@ CREATE TABLE IF NOT EXISTS public.complaints (
     category VARCHAR(100) NOT NULL,
     meal VARCHAR(50) DEFAULT 'General',
     priority VARCHAR(20) DEFAULT 'Medium' CHECK (priority IN ('Low', 'Medium', 'High', 'Urgent')),
-    status VARCHAR(50) DEFAULT 'Pending' CHECK (status IN ('Pending', 'Under Review', 'In Progress', 'Resolved')),
+    status VARCHAR(50) DEFAULT 'Pending' CHECK (status IN ('Pending', 'Under Review', 'Resolved', 'Rejected')),
     title VARCHAR(255) NOT NULL,
     description TEXT NOT NULL,
     admin_response TEXT DEFAULT '',
     is_anonymous BOOLEAN DEFAULT false,
+    evidence JSONB NOT NULL DEFAULT '[]'::JSONB,
     created_at TIMESTAMPTZ DEFAULT NOW(),
     resolved_at TIMESTAMPTZ
 );
@@ -82,10 +83,11 @@ CREATE TABLE IF NOT EXISTS public.suggestions (
     description TEXT NOT NULL,
     category VARCHAR(100) NOT NULL,
     dietary VARCHAR(50) DEFAULT 'Veg',
-    status VARCHAR(50) DEFAULT 'Under Review' CHECK (status IN ('Under Review', 'Approved', 'Rejected')),
+    status VARCHAR(50) DEFAULT 'Under Review' CHECK (status IN ('Under Review', 'Approved', 'Rejected', 'Implemented')),
     upvotes TEXT[] DEFAULT ARRAY[]::TEXT[],
     upvote_count INTEGER DEFAULT 0,
     admin_comment TEXT DEFAULT '',
+    evidence JSONB NOT NULL DEFAULT '[]'::JSONB,
     created_at TIMESTAMPTZ DEFAULT NOW()
 );
 

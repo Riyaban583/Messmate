@@ -61,15 +61,16 @@ export const feedbackApi = {
 };
 
 export const complaintsApi = {
-  submit: (payload) => api.post("/complaints", payload),
+  submit: (payload, config) => api.post("/complaints", payload, config),
   mine: () => api.get("/complaints/my"),
   adminList: (params) => api.get("/admin/complaints", { params }),
   updateStatus: (id, payload) => api.put(`/admin/complaints/${id}/status`, payload),
+  adminRemove: (id) => api.delete(`/admin/complaints/${id}`),
 };
 
 export const suggestionsApi = {
   list: () => api.get("/suggestions"),
-  submit: (payload) => api.post("/suggestions", payload),
+  submit: (payload, config) => api.post("/suggestions", payload, config),
   vote: (id) => api.post(`/suggestions/${id}/vote`),
   adminUpdate: (id, payload) => api.put(`/admin/suggestions/${id}`, payload),
   adminRemove: (id) => api.delete(`/admin/suggestions/${id}`),

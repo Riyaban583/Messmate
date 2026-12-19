@@ -4,8 +4,9 @@ import ComplaintCard from "../components/ComplaintCard";
 import { CardSkeleton } from "../components/LoadingSkeleton";
 import { complaintsApi } from "../services/api";
 import { useToast } from "../context/ToastContext";
+import MediaPicker from "../components/MediaPicker";
 
-const categories = ["Food Quality", "Hygiene", "Quantity", "Staff Behavior", "Timing", "Other"];
+const categories = ["Food Quality", "Hygiene", "Taste", "Quantity", "Infrastructure", "Staff Behavior", "Timing", "Other"];
 const meals = ["Breakfast", "Lunch", "Snacks", "Dinner", "General"];
 const priorities = ["Low", "Medium", "High", "Urgent"];
 const PAGE_SIZE = 6;
@@ -30,6 +31,8 @@ export default function Complaints() {
   });
   const [error, setError] = useState("");
   const [submitting, setSubmitting] = useState(false);
+  const [media, setMedia] = useState([]);
+  const [uploadProgress, setUploadProgress] = useState(null);
 
   useEffect(() => {
     const fetchComplaints = async () => {
@@ -60,11 +63,21 @@ export default function Complaints() {
     setSubmitting(true);
 
     try {
-      const res = await complaintsApi.submit(form);
+      const payload = new FormData();
+      Object.entries(form).forEach(([key, value]) => payload.append(key, String(value)));
+      media.forEach((file) => payload.append("media", file));
+      setUploadProgress(media.length ? 0 : null);
+      const res = await complaintsApi.submit(payload, {
+        onUploadProgress: (event) => {
+          if (event.total) setUploadProgress(Math.round((event.loaded / event.total) * 100));
+        },
+      });
       if (res?.data) {
         setComplaints((prev) => [res.data, ...prev]);
         toast.success(res.message || "Complaint ticket submitted successfully!");
         setForm({ title: "", category: categories[0], meal: meals[1], description: "", priority: "Medium", isAnonymous: false });
+        setMedia([]);
+        setUploadProgress(null);
         setShowForm(false);
       }
     } catch (err) {
@@ -82,7 +95,8 @@ export default function Complaints() {
     const catMatch = (c.category || "").toLowerCase().includes(searchQuery.toLowerCase());
 
     const matchesSearch = titleMatch || descMatch || catMatch;
-    const normalizedStatus = (c.status || "Pending") === "Submitted" ? "Pending" : c.status || "Pending";
+    const rawStatus = c.status || "Pending";
+    const normalizedStatus = rawStatus === "Submitted" ? "Pending" : rawStatus === "In Progress" ? "Under Review" : rawStatus;
     const matchesStatus = statusFilter === "all" || normalizedStatus === statusFilter;
     return matchesSearch && matchesStatus;
   });
@@ -172,6 +186,8 @@ export default function Complaints() {
             />
           </div>
 
+          <MediaPicker files={media} onChange={setMedia} uploadProgress={uploadProgress} disabled={submitting} />
+
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div>
               <label className="text-xs font-bold block mb-1.5">Priority Level</label>
@@ -236,8 +252,8 @@ export default function Complaints() {
             { id: "all", label: "All Tickets" },
             { id: "Pending", label: "Pending" },
             { id: "Under Review", label: "Under Review" },
-            { id: "In Progress", label: "In Progress" },
             { id: "Resolved", label: "Resolved" },
+            { id: "Rejected", label: "Rejected" },
           ].map((st) => (
             <button
               key={st.id}
