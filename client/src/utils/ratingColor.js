@@ -13,6 +13,7 @@ export function statusTone(status) {
     Resolved: { text: "text-success", bg: "bg-success-bg" },
     Rejected: { text: "text-danger", bg: "bg-danger-bg" },
     Approved: { text: "text-success", bg: "bg-success-bg" },
+    Implemented: { text: "text-success", bg: "bg-success-bg" },
   };
   return map[status] || { text: "text-ink-secondary", bg: "bg-surface-page" };
 }

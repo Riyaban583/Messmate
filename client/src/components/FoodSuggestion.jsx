@@ -1,5 +1,6 @@
 import React from "react";
 import { ThumbsUp, Sparkles, User } from "lucide-react";
+import EvidenceGallery from "./EvidenceGallery";
 
 export default function FoodSuggestion({ suggestion, onVote, isVoting = false }) {
   const isVoted = Boolean(suggestion.userVoted);
@@ -23,7 +24,7 @@ export default function FoodSuggestion({ suggestion, onVote, isVoting = false })
             )}
             <span
               className={`text-[10px] uppercase font-extrabold px-2.5 py-0.5 rounded-full border shadow-2xs ${
-                suggestion.status === "Approved" || suggestion.status === "Planned"
+                suggestion.status === "Approved" || suggestion.status === "Implemented" || suggestion.status === "Planned"
                   ? "bg-emerald-100 text-emerald-800 border-emerald-300"
                   : suggestion.status === "Rejected"
                   ? "bg-rose-100 text-rose-800 border-rose-300"
@@ -33,6 +34,8 @@ export default function FoodSuggestion({ suggestion, onVote, isVoting = false })
               {suggestion.status}
             </span>
           </div>
+
+          <EvidenceGallery evidence={suggestion.evidence} />
 
           {suggestion.description && (
             <p className="text-sm text-ink-secondary leading-relaxed">"{suggestion.description}"</p>

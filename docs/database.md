@@ -1,6 +1,18 @@
-# Database Design (MongoDB + Mongoose)
+# Database Design and Evidence Storage
 
-## Collections
+The running application persists complaints and suggestions in Supabase
+PostgreSQL. Evidence is stored in the private Supabase Storage bucket
+`messmate-evidence`, never as binary data in the database. Each row stores an
+`evidence` JSON array containing the storage path, original filename, byte size,
+MIME type, and media kind. The API signs URLs when returning records.
+
+Run [`../supabase/migrate-complaint-evidence.sql`](../supabase/migrate-complaint-evidence.sql)
+for existing deployments.
+
+The following Mongoose schema sketches are retained as legacy design reference;
+the live application uses the Supabase tables described above.
+
+## Legacy MongoDB design reference
 
 ```
 users

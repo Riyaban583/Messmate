@@ -1,4 +1,6 @@
+import { randomUUID } from "crypto";
 import { supabase, isSupabaseConfigured } from "../config/supabase.js";
+import { removeEvidence, uploadEvidence, withSignedEvidence } from "../services/evidenceStorage.js";
 
 const mapComplaintFromSupabase = (c) => ({
   id: c.id,
@@ -20,16 +22,18 @@ const mapComplaintFromSupabase = (c) => ({
   isAnonymous: c.is_anonymous,
   createdAt: c.created_at,
   resolvedAt: c.resolved_at,
+  evidence: c.evidence || [],
 });
 
 export const submitComplaint = async (req, res) => {
   try {
-    const { category, meal, priority, title, description, isAnonymous } = req.body;
+    const { category, meal, priority, title, description } = req.body;
+    const isAnonymous = req.body.isAnonymous === true || req.body.isAnonymous === "true";
     const userId = req.user.id;
     const studentName = isAnonymous ? "Anonymous Student" : req.user.name;
     const studentEmail = req.user.email;
     const roomNumber = req.user.roomNumber || "";
-    const categories = ["Food Quality", "Hygiene", "Quantity", "Staff Behavior", "Timing", "Other"];
+    const categories = ["Food Quality", "Hygiene", "Taste", "Quantity", "Infrastructure", "Staff Behavior", "Timing", "Other"];
     const meals = ["Breakfast", "Lunch", "Snacks", "Dinner", "General"];
     const priorities = ["Low", "Medium", "High", "Urgent"];
 
@@ -58,7 +62,19 @@ export const submitComplaint = async (req, res) => {
       return res.status(503).json({ success: false, message: "Supabase database is not configured." });
     }
 
-    const ticketId = `cmp_${Date.now()}`;
+    const ticketId = `cmp_${randomUUID()}`;
+    const evidence = await uploadEvidence(req.files || [], "complaints", ticketId);
+    let signedEvidence;
+    try {
+      signedEvidence = (await withSignedEvidence({ evidence })).evidence;
+    } catch (error) {
+      try {
+        await removeEvidence(evidence);
+      } catch (cleanupError) {
+        console.error("[Complaint evidence cleanup failed]", cleanupError);
+      }
+      throw error;
+    }
 
     let validUserId = null;
     if (userId) {
@@ -83,6 +99,7 @@ export const submitComplaint = async (req, res) => {
       title: title.trim(),
       description: description.trim(),
       admin_response: "",
+      evidence,
       is_anonymous: Boolean(isAnonymous),
       created_at: new Date().toISOString(),
     };
@@ -94,16 +111,21 @@ export const submitComplaint = async (req, res) => {
       .single();
 
     if (error) {
+      try {
+        await removeEvidence(evidence);
+      } catch (cleanupError) {
+        console.error("[Complaint evidence cleanup failed]", cleanupError);
+      }
       return res.status(500).json({ success: false, message: error.message });
     }
 
     return res.status(201).json({
       success: true,
       message: "Complaint registered successfully. Ticket ID generated.",
-      data: mapComplaintFromSupabase(created),
+      data: { ...mapComplaintFromSupabase(created), evidence: signedEvidence },
     });
   } catch (err) {
-    return res.status(500).json({ success: false, message: err.message });
+    return res.status(err.statusCode || 500).json({ success: false, message: err.message });
   }
 };
 
@@ -129,10 +151,14 @@ export const getMyComplaints = async (req, res) => {
     return res.status(500).json({ success: false, message: error.message });
   }
 
-  return res.status(200).json({
-    success: true,
-    data: (data || []).map(mapComplaintFromSupabase),
-  });
+  try {
+    const complaints = await Promise.all(
+      (data || []).map((complaint) => withSignedEvidence(mapComplaintFromSupabase(complaint)))
+    );
+    return res.status(200).json({ success: true, data: complaints });
+  } catch (error) {
+    return res.status(error.statusCode || 502).json({ success: false, message: error.message });
+  }
 };
 
 export const getAdminComplaints = async (req, res) => {
@@ -149,7 +175,14 @@ export const getAdminComplaints = async (req, res) => {
     return res.status(500).json({ success: false, message: error.message });
   }
 
-  const formatted = (data || []).map(mapComplaintFromSupabase);
+  let formatted;
+  try {
+    formatted = await Promise.all(
+      (data || []).map((complaint) => withSignedEvidence(mapComplaintFromSupabase(complaint)))
+    );
+  } catch (error) {
+    return res.status(error.statusCode || 502).json({ success: false, message: error.message });
+  }
   return res.status(200).json({
     success: true,
     count: formatted.length,
@@ -160,12 +193,12 @@ export const getAdminComplaints = async (req, res) => {
 export const updateComplaintStatus = async (req, res) => {
   const { id } = req.params;
   const { status, adminResponse } = req.body;
-  const allowedStatuses = ["Pending", "Under Review", "In Progress", "Resolved"];
+  const allowedStatuses = ["Pending", "Under Review", "Resolved", "Rejected"];
 
   if (status && !allowedStatuses.includes(status)) {
     return res.status(400).json({
       success: false,
-      message: "Status must be Pending, Under Review, In Progress, or Resolved.",
+      message: "Status must be Pending, Under Review, Resolved, or Rejected.",
     });
   }
 
@@ -193,9 +226,50 @@ export const updateComplaintStatus = async (req, res) => {
     return res.status(404).json({ success: false, message: "Complaint ticket not found." });
   }
 
-  return res.status(200).json({
-    success: true,
-    message: "Complaint ticket updated successfully.",
-    data: mapComplaintFromSupabase(updated),
-  });
+  try {
+    return res.status(200).json({
+      success: true,
+      message: "Complaint ticket updated successfully.",
+      data: await withSignedEvidence(mapComplaintFromSupabase(updated)),
+    });
+  } catch (error) {
+    return res.status(error.statusCode || 502).json({ success: false, message: error.message });
+  }
+};
+
+export const deleteComplaint = async (req, res) => {
+  const { id } = req.params;
+  if (!isSupabaseConfigured() || !supabase) {
+    return res.status(503).json({ success: false, message: "Supabase database is not configured." });
+  }
+
+  const { data: complaint, error: findError } = await supabase
+    .from("complaints")
+    .select("evidence")
+    .eq("id", id)
+    .maybeSingle();
+
+  if (findError) {
+    return res.status(500).json({ success: false, message: findError.message });
+  }
+  if (!complaint) {
+    return res.status(404).json({ success: false, message: "Complaint ticket not found." });
+  }
+
+  try {
+    await removeEvidence(complaint.evidence || []);
+  } catch (error) {
+    return res.status(502).json({ success: false, message: error.message });
+  }
+
+  const { error } = await supabase.from("complaints").delete().eq("id", id);
+  if (error) {
+    console.error(`[Complaint deletion failed after evidence cleanup] ${id}`, error);
+    return res.status(500).json({
+      success: false,
+      message: "Evidence was removed, but the complaint could not be deleted. Contact an administrator.",
+    });
+  }
+
+  return res.status(200).json({ success: true, message: "Complaint and attached evidence deleted." });
 };
