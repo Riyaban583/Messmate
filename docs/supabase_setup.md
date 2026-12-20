@@ -42,6 +42,13 @@ statuses, and creates the private `messmate-evidence` Storage bucket with a
 15 MB per-file limit and an image/video MIME allowlist. It normalizes legacy
 statuses and can be safely rerun if a previous attempt failed.
 
+For an existing project, also run
+[`supabase/migrate-suggestion-votes.sql`](../supabase/migrate-suggestion-votes.sql)
+in the SQL Editor. It creates `public.suggestion_votes`, migrates existing
+upvotes, enables server-only access, and refreshes the PostgREST schema cache.
+The backend must use `SUPABASE_SECRET_KEY` or `SUPABASE_SERVICE_ROLE_KEY`;
+do not use the anon key for this server-side feature.
+
 The setup no longer seeds ratings, feedback, complaints, or suggestions. For an existing
 database, run [`supabase/remove-demo-engagement.sql`](../supabase/remove-demo-engagement.sql)
 to remove the old sample menu ratings and known sample activity. It preserves all rows in
@@ -53,9 +60,9 @@ to remove the old sample menu ratings and known sample activity. It preserves al
 
 1. In your Supabase Dashboard, click on **Project Settings** (the gear icon at the bottom of the left sidebar).
 2. Click on **API** under Configuration.
-3. Copy the following two values:
+3. Copy these values:
    - **Project URL**: (e.g. `https://xyzcompany.supabase.co`)
-   - **`service_role` secret key** or **`anon` `public` key** (Under Project API keys).
+   - The server-only **secret key** or legacy **`service_role` key** (under Project API keys).
 
 ---
 

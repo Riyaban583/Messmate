@@ -10,20 +10,33 @@ const emptyMealsTemplate = () => ({
   dinner: { time: "7:30 PM - 9:30 PM", items: [] },
 });
 
-const withEveningSnacks = (meals, day) => {
+const getItemName = (item) => (typeof item === "string" ? item : item?.name);
+
+const getItemNameKey = (name) => {
+  const normalized = typeof name === "string" ? name.trim().toLowerCase().replace(/\s+/g, " ") : "";
+  return normalized.replace(/[\s-]/g, "") === "bhelpuri" ? "bhelpuri" : normalized;
+};
+
+const normalizeSnackItem = (item) =>
+  getItemNameKey(getItemName(item)) === "bhelpuri"
+    ? typeof item === "string"
+      ? "Bhelpuri"
+      : { ...item, name: "Bhelpuri" }
+    : item;
+
+export const withEveningSnacks = (meals, day) => {
   const normalized = meals && typeof meals === "object" ? meals : {};
   const snacks = normalized.snacks && typeof normalized.snacks === "object"
     ? normalized.snacks
     : { time: "5:00 PM - 6:00 PM", items: [] };
-  const existingItems = Array.isArray(snacks.items) ? snacks.items : [];
+  const existingItems = Array.isArray(snacks.items) ? [...snacks.items] : [];
   const requiredNames = day === "Tuesday"
     ? ["Tea", "Biscuit", "Toast", "Bhelpuri"]
     : ["Tea", "Biscuit", "Toast"];
 
   requiredNames.forEach((name) => {
-    const exists = existingItems.some((item) =>
-      typeof item === "string" ? item === name : item?.name === name
-    );
+    const nameKey = getItemNameKey(name);
+    const exists = existingItems.some((item) => getItemNameKey(getItemName(item)) === nameKey);
     if (!exists) {
       existingItems.push({
         name,
@@ -36,24 +49,21 @@ const withEveningSnacks = (meals, day) => {
   // Remove Bhelpuri from days other than Tuesday.
   const cleanedItems = existingItems
     .filter((item) => {
-      const name = typeof item === "string" ? item : item?.name;
-      return name !== "Bhelpuri" || day === "Tuesday";
+      return getItemNameKey(getItemName(item)) !== "bhelpuri" || day === "Tuesday";
     })
     .map((item) => {
-      const name = typeof item === "string" ? item : item?.name;
-      if (name === "Biscuits") {
+      const nameKey = getItemNameKey(getItemName(item));
+      if (nameKey === "biscuits") {
         return typeof item === "string"
           ? "Biscuit"
           : { ...item, name: "Biscuit" };
       }
-      return item;
+      return normalizeSnackItem(item);
     });
   const uniqueItems = [];
   cleanedItems.forEach((item) => {
-    const name = typeof item === "string" ? item : item?.name;
-    if (name && !uniqueItems.some((existing) =>
-      (typeof existing === "string" ? existing : existing?.name) === name
-    )) {
+    const nameKey = getItemNameKey(getItemName(item));
+    if (nameKey && !uniqueItems.some((existing) => getItemNameKey(getItemName(existing)) === nameKey)) {
       uniqueItems.push(item);
     }
   });
