@@ -8,6 +8,7 @@ CREATE TABLE IF NOT EXISTS public.suggestion_votes (
 );
 
 ALTER TABLE public.suggestion_votes ENABLE ROW LEVEL SECURITY;
+GRANT SELECT, INSERT ON TABLE public.suggestion_votes TO service_role;
 
 INSERT INTO public.suggestion_votes (suggestion_id, user_id)
 SELECT DISTINCT s.id, vote.user_id
@@ -47,5 +48,7 @@ DROP TRIGGER IF EXISTS suggestion_votes_update_count ON public.suggestion_votes;
 CREATE TRIGGER suggestion_votes_update_count
 AFTER INSERT OR DELETE ON public.suggestion_votes
 FOR EACH ROW EXECUTE FUNCTION public.update_suggestion_upvote_count();
+
+NOTIFY pgrst, 'reload schema';
 
 COMMIT;
