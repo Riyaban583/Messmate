@@ -39,7 +39,8 @@ For complaint and suggestion evidence, also run
 [`supabase/migrate-complaint-evidence.sql`](../supabase/migrate-complaint-evidence.sql)
 in the SQL Editor. It adds JSON metadata columns, updates the supported decision
 statuses, and creates the private `messmate-evidence` Storage bucket with a
-15 MB per-file limit and an image/video MIME allowlist.
+15 MB per-file limit and an image/video MIME allowlist. It normalizes legacy
+statuses and can be safely rerun if a previous attempt failed.
 
 The setup no longer seeds ratings, feedback, complaints, or suggestions. For an existing
 database, run [`supabase/remove-demo-engagement.sql`](../supabase/remove-demo-engagement.sql)
