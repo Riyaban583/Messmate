@@ -1,9 +1,9 @@
 import jwt from "jsonwebtoken";
 import bcrypt from "bcryptjs";
 import { supabase, isSupabaseConfigured } from "../config/supabase.js";
+import { getJwtSecret, isValidPassword } from "../config/auth.js";
 
 const generateToken = (user) => {
-  const secret = process.env.JWT_SECRET || "messmate_default_secure_secret_2026_key";
   return jwt.sign(
     {
       id: user.id,
@@ -12,7 +12,7 @@ const generateToken = (user) => {
       name: user.name,
       roomNumber: user.room_number || user.roomNumber || "",
     },
-    secret,
+    getJwtSecret(),
     { expiresIn: "7d" }
   );
 };
@@ -21,12 +21,22 @@ export const register = async (req, res, next) => {
   try {
     const { name, email, password, roomNumber = "" } = req.body;
 
-    if (!name || !email || !password) {
+    if (
+      typeof name !== "string" ||
+      typeof email !== "string" ||
+      typeof password !== "string" ||
+      !name.trim() ||
+      !email.trim() ||
+      !password
+    ) {
       return res.status(400).json({ success: false, message: "Please provide all required fields." });
     }
 
-    if (password.length < 6) {
-      return res.status(400).json({ success: false, message: "Password must be at least 6 characters long." });
+    if (!isValidPassword(password)) {
+      return res.status(400).json({
+        success: false,
+        message: "Password must be at least 12 characters and no more than 72 UTF-8 bytes.",
+      });
     }
 
     if (!isSupabaseConfigured() || !supabase) {
@@ -103,7 +113,7 @@ export const login = async (req, res, next) => {
       });
     }
 
-    if (!email || !password) {
+    if (typeof email !== "string" || typeof password !== "string" || !email.trim() || !password) {
       return res.status(400).json({ success: false, message: "Please enter email and password." });
     }
 
@@ -150,10 +160,7 @@ export const login = async (req, res, next) => {
       return res.status(401).json({ success: false, message: "Invalid email or password." });
     }
 
-    return res.status(401).json({
-      success: false,
-      message: "No account found with this email. Please register first.",
-    });
+    return res.status(401).json({ success: false, message: "Invalid email or password." });
   } catch (err) {
     next(err);
   }

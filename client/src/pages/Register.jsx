@@ -18,12 +18,8 @@ export default function Register() {
 
   const update = (key) => (e) => setForm((f) => ({ ...f, [key]: e.target.value }));
 
-  // Password strength logic
   const pass = form.password;
-  const isMinLength = pass.length >= 6;
-  const hasNumber = /\d/.test(pass);
-  const hasLetter = /[a-zA-Z]/.test(pass);
-  const strengthScore = [isMinLength, hasNumber, hasLetter].filter(Boolean).length;
+  const isMinLength = pass.length >= 12;
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -35,8 +31,12 @@ export default function Register() {
       setError("Invalid email format. Only official institutional email addresses (e.g. student@hostel.edu, alex@iitb.ac.in) are permitted.");
       return;
     }
-    if (form.password.length < 6) {
-      setError("Password must be at least 6 characters long.");
+    if (form.password.length < 12) {
+      setError("Password must be at least 12 characters long.");
+      return;
+    }
+    if (new TextEncoder().encode(form.password).length > 72) {
+      setError("Password must be no more than 72 UTF-8 bytes.");
       return;
     }
 
@@ -147,10 +147,12 @@ export default function Register() {
               <input
                 type={showPassword ? "text" : "password"}
                 required
+                minLength={12}
+                maxLength={72}
                 value={form.password}
                 onChange={update("password")}
                 className="w-full bg-surface-muted/40 border border-border rounded-xl px-3.5 py-2.5 pr-10 text-sm text-ink-primary focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary-500/20 transition-all"
-                placeholder="At least 6 characters"
+                placeholder="At least 12 characters"
               />
               <button
                 type="button"
@@ -162,22 +164,12 @@ export default function Register() {
               </button>
             </div>
 
-            {/* Password strength meter */}
             {form.password && (
               <div className="mt-2.5 space-y-1.5">
-                <div className="flex gap-1 h-1.5 w-full bg-surface-muted rounded-full overflow-hidden">
-                  <div className={`h-full transition-all duration-300 ${strengthScore >= 1 ? "bg-rose-500 w-1/3" : "w-0"}`}></div>
-                  <div className={`h-full transition-all duration-300 ${strengthScore >= 2 ? "bg-amber-500 w-1/3" : "w-0"}`}></div>
-                  <div className={`h-full transition-all duration-300 ${strengthScore >= 3 ? "bg-emerald-500 w-1/3" : "w-0"}`}></div>
-                </div>
-                <div className="flex items-center justify-between text-[11px] text-ink-muted">
+                <div className="flex items-center text-[11px] text-ink-muted">
                   <span className="flex items-center gap-1">
                     {isMinLength ? <Check size={12} className="text-emerald-600" /> : <ShieldAlert size={12} className="text-rose-500" />}
-                    6+ chars
-                  </span>
-                  <span className="flex items-center gap-1">
-                    {hasNumber ? <Check size={12} className="text-emerald-600" /> : null}
-                    Includes numbers
+                    At least 12 characters; maximum 72 UTF-8 bytes
                   </span>
                 </div>
               </div>

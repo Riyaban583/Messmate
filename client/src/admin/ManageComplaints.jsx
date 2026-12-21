@@ -258,6 +258,7 @@ export default function ManageComplaints() {
 
                 <input
                   value={responseDraft}
+                  maxLength={1000}
                   disabled={isUpdating}
                   onChange={(e) => setResponseDrafts((prev) => ({ ...prev, [complaintId]: e.target.value }))}
                   placeholder="Type official response to student ticket..."
