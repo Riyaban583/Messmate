@@ -10,10 +10,13 @@ dotenv.config();
 import app from "./src/app.js";
 import { connectDB } from "./src/config/db.js";
 import { isSupabaseConfigured, verifySupabaseConnection } from "./src/config/supabase.js";
+import { getJwtSecret } from "./src/config/auth.js";
 
 const PORT = process.env.PORT || 5000;
 
 const startServer = async () => {
+  getJwtSecret();
+
   if (isSupabaseConfigured()) {
     try {
       const status = await verifySupabaseConnection();

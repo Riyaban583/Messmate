@@ -69,12 +69,11 @@ to remove the old sample menu ratings and known sample activity. It preserves al
 ## Step 4: Configure Your Backend Environment Variables
 
 1. Copy `server/.env.example` to `server/.env` and open the new file in your editor.
-2. Paste your Supabase credentials:
+2. Generate a unique signing secret and paste it along with your Supabase credentials:
 
 ```env
 PORT=5000
-MONGODB_URI=mongodb://localhost:27017/messmate
-JWT_SECRET=messmate_super_secret_jwt_key_change_in_production
+JWT_SECRET=
 CLIENT_URL=http://localhost:5173
 NODE_ENV=development
 
@@ -84,6 +83,12 @@ SUPABASE_PUBLISHABLE_KEY=your_publishable_key
 SUPABASE_SECRET_KEY=your_secret_key
 ```
 
+Generate a secret locally with
+`node -e "console.log(require('crypto').randomBytes(48).toString('hex'))"`.
+Use that output as `JWT_SECRET`. Keep it private, do not commit it, and use the
+same value on every backend instance. Changing it invalidates existing login
+tokens.
+
 Use `SUPABASE_SECRET_KEY` or `SUPABASE_SERVICE_ROLE_KEY` for server-side database
 and private Storage access; keep it private and never commit `.env`. Evidence is
 uploaded by the backend and served using short-lived signed URLs. Do not put
@@ -92,7 +97,33 @@ Save the file.
 
 ---
 
-## Step 5: Start & Verify the Backend Server
+## Step 5: Apply the Complaint Status Migration
+
+For an existing database, run
+[`supabase/migrate-complaint-statuses.sql`](../supabase/migrate-complaint-statuses.sql)
+in the SQL Editor. New databases already have these statuses in
+`supabase/schema.sql`. The admin workflow supports `Pending`, `Under Review`,
+`Resolved`, and `Rejected`; admins can update a ticket and save a response from
+the Admin Hub's **Manage Complaints** page.
+
+To grant admin access, have the person register an account first, verify that
+the email belongs to the intended administrator, then run this in the SQL
+Editor using that exact email:
+
+```sql
+UPDATE public.users
+SET role = 'admin'
+WHERE email = 'admin@your-institution.edu';
+```
+
+Confirm exactly one account was updated. Never expose the Supabase secret key
+or let users choose their role during public registration. The backend derives
+permissions from the stored account role. The new admin must sign in again
+after promotion to receive an admin session.
+
+---
+
+## Step 6: Start & Verify the Backend Server
 
 1. Open a terminal in the `server` directory:
    ```bash
@@ -112,6 +143,21 @@ Save the file.
    `http://localhost:5000/api/health`
 
 ---
+
+## Step 7: Verify Authentication and Complaint Updates
+
+1. Start the backend and frontend and register a student with a password of at
+   least 12 characters.
+2. Log out and back in to verify credentials and the signed session.
+3. Sign in as the account promoted to admin and open **Manage Complaints**.
+4. Change a complaint status or save an admin response. Reload the page to
+   confirm that the change persisted.
+5. Sign back in as the student and confirm the current status/response is
+   visible in their complaint list.
+
+Login and registration are limited to 10 attempts per IP in a 15-minute window.
+This in-memory limit resets when the server restarts and is per instance; use a
+shared rate-limit store when deploying multiple backend instances.
 
 ## Features Enabled by Supabase Integration
 

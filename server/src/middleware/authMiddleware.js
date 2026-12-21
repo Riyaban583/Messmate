@@ -1,4 +1,5 @@
 import jwt from "jsonwebtoken";
+import { getJwtSecret } from "../config/auth.js";
 
 export const protect = (req, res, next) => {
   let token;
@@ -16,8 +17,7 @@ export const protect = (req, res, next) => {
   }
 
   try {
-    const secret = process.env.JWT_SECRET || "messmate_default_secure_secret_2026_key";
-    const decoded = jwt.verify(token, secret);
+    const decoded = jwt.verify(token, getJwtSecret());
     req.user = decoded;
     next();
   } catch (err) {

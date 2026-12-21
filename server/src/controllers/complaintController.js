@@ -1,6 +1,7 @@
 import { randomUUID } from "crypto";
 import { supabase, isSupabaseConfigured } from "../config/supabase.js";
 import { removeEvidence, uploadEvidence, withSignedEvidence } from "../services/evidenceStorage.js";
+import { validateAdminComplaintUpdate } from "../utils/complaintValidation.js";
 
 const mapComplaintFromSupabase = (c) => ({
   id: c.id,
@@ -193,12 +194,11 @@ export const getAdminComplaints = async (req, res) => {
 export const updateComplaintStatus = async (req, res) => {
   const { id } = req.params;
   const { status, adminResponse } = req.body;
-  const allowedStatuses = ["Pending", "Under Review", "Resolved", "Rejected"];
-
-  if (status && !allowedStatuses.includes(status)) {
+  const validationError = validateAdminComplaintUpdate({ status, adminResponse });
+  if (validationError) {
     return res.status(400).json({
       success: false,
-      message: "Status must be Pending, Under Review, Resolved, or Rejected.",
+      message: validationError,
     });
   }
 
@@ -208,7 +208,7 @@ export const updateComplaintStatus = async (req, res) => {
 
   const updatePayload = {};
   if (status) updatePayload.status = status;
-  if (adminResponse !== undefined) updatePayload.admin_response = adminResponse;
+  if (adminResponse !== undefined) updatePayload.admin_response = adminResponse.trim();
   if (status) updatePayload.resolved_at = status === "Resolved" ? new Date().toISOString() : null;
 
   const { data: updated, error } = await supabase
