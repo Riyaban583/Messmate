@@ -2,6 +2,18 @@ import jwt from "jsonwebtoken";
 import bcrypt from "bcryptjs";
 import { supabase, isSupabaseConfigured } from "../config/supabase.js";
 import { getJwtSecret, isValidPassword } from "../config/auth.js";
+import { STAFF_ROLES, ADMIN_POSITIONS } from "../utils/complaintValidation.js";
+
+const formatUser = (user) => ({
+  id: user.id,
+  name: user.name,
+  email: user.email,
+  role: user.role,
+  roomNumber: user.room_number ?? user.roomNumber ?? "",
+  staffRole: user.staff_role ?? user.staffRole ?? null,
+  phone: user.phone ?? "",
+  isActive: user.is_active !== false && user.isActive !== false,
+});
 
 const generateToken = (user) => {
   return jwt.sign(
@@ -11,6 +23,7 @@ const generateToken = (user) => {
       role: user.role,
       name: user.name,
       roomNumber: user.room_number || user.roomNumber || "",
+      staffRole: user.staff_role || user.staffRole || null,
     },
     getJwtSecret(),
     { expiresIn: "7d" }
@@ -19,7 +32,23 @@ const generateToken = (user) => {
 
 export const register = async (req, res, next) => {
   try {
-    const { name, email, password, roomNumber = "" } = req.body;
+    const {
+      name,
+      email,
+      password,
+      role = "student",
+      roomNumber = "",
+      staffRole = "",
+      position = "",
+      phone = "",
+    } = req.body;
+
+    const normalizedRole = typeof role === "string" ? role.trim().toLowerCase() : "student";
+    if (!["student", "staff", "admin"].includes(normalizedRole)) {
+      return res.status(400).json({ success: false, message: "Invalid account role selected." });
+    }
+
+    const memberPosition = (typeof position === "string" && position.trim()) || (typeof staffRole === "string" && staffRole.trim()) || "";
 
     if (
       typeof name !== "string" ||
@@ -30,6 +59,20 @@ export const register = async (req, res, next) => {
       !password
     ) {
       return res.status(400).json({ success: false, message: "Please provide all required fields." });
+    }
+
+    if (normalizedRole === "staff" && !STAFF_ROLES.includes(memberPosition)) {
+      return res.status(400).json({
+        success: false,
+        message: `Please select a valid Mess Staff position (${STAFF_ROLES.join(", ")}).`,
+      });
+    }
+
+    if (normalizedRole === "admin" && !memberPosition) {
+      return res.status(400).json({
+        success: false,
+        message: `Please select your Admin position (e.g. ${ADMIN_POSITIONS[0]}).`,
+      });
     }
 
     if (!isValidPassword(password)) {
@@ -59,7 +102,7 @@ export const register = async (req, res, next) => {
       return res.status(400).json({ success: false, message: "An account with this email already exists." });
     }
 
-    const salt = await bcrypt.genSalt(10);
+    const salt = await bcrypt.genSalt(12);
     const passwordHash = await bcrypt.hash(password, salt);
 
     const userPayload = {
@@ -67,8 +110,11 @@ export const register = async (req, res, next) => {
       name: name.trim(),
       email: formattedEmail,
       password_hash: passwordHash,
-      role: "student",
-      room_number: roomNumber,
+      role: normalizedRole,
+      room_number: normalizedRole === "student" && typeof roomNumber === "string" ? roomNumber.trim() : "",
+      staff_role: normalizedRole === "student" ? "" : memberPosition,
+      phone: typeof phone === "string" ? phone.trim() : "",
+      is_active: true,
       hostel_id: "Block-A",
     };
 
@@ -88,13 +134,7 @@ export const register = async (req, res, next) => {
       success: true,
       message: "Account registered successfully!",
       token,
-      user: {
-        id: createdUser.id,
-        name: createdUser.name,
-        email: createdUser.email,
-        role: createdUser.role,
-        roomNumber: createdUser.room_number,
-      },
+      user: formatUser(createdUser),
     });
   } catch (err) {
     next(err);
@@ -103,7 +143,7 @@ export const register = async (req, res, next) => {
 
 export const login = async (req, res, next) => {
   try {
-    const { email, password, authProvider } = req.body;
+    const { email, password, role: requestedRole, authProvider } = req.body;
     const isGoogleAuth = authProvider === "google";
 
     if (isGoogleAuth) {
@@ -134,6 +174,13 @@ export const login = async (req, res, next) => {
     }
 
     if (user) {
+      if (user.is_active === false) {
+        return res.status(403).json({
+          success: false,
+          message: "Your account has been deactivated. Please contact the Mess Admin.",
+        });
+      }
+
       let isMatch = false;
       try {
         isMatch = await bcrypt.compare(password, user.password_hash);
@@ -142,18 +189,25 @@ export const login = async (req, res, next) => {
       }
 
       if (isMatch) {
+        if (
+          typeof requestedRole === "string" &&
+          ["student", "staff", "admin"].includes(requestedRole) &&
+          user.role !== requestedRole
+        ) {
+          const correctPortal =
+            user.role === "admin" ? "Admin" : user.role === "staff" ? "Mess Staff" : "Student";
+          return res.status(403).json({
+            success: false,
+            message: `This email is registered as a ${correctPortal} account. Please select the "${correctPortal}" tab above to log in.`,
+          });
+        }
+
         const token = generateToken(user);
         return res.status(200).json({
           success: true,
           message: "Logged in successfully!",
           token,
-          user: {
-            id: user.id,
-            name: user.name,
-            email: user.email,
-            role: user.role,
-            roomNumber: user.room_number,
-          },
+          user: formatUser(user),
         });
       }
 
@@ -174,6 +228,52 @@ export const getMe = async (req, res) => {
     success: true,
     user: req.user,
   });
+};
+
+export const updateProfile = async (req, res, next) => {
+  try {
+    if (!isSupabaseConfigured() || !supabase) {
+      return res.status(503).json({ success: false, message: "Supabase database is not configured." });
+    }
+
+    const { name, phone, roomNumber } = req.body;
+    const updates = { updated_at: new Date().toISOString() };
+
+    if (typeof name === "string") {
+      const trimmed = name.trim();
+      if (!trimmed) {
+        return res.status(400).json({ success: false, message: "Name cannot be empty." });
+      }
+      updates.name = trimmed;
+    }
+
+    if (typeof roomNumber === "string") {
+      updates.room_number = roomNumber.trim();
+    }
+
+    if (typeof phone === "string") {
+      updates.phone = phone.trim();
+    }
+
+    const { data, error } = await supabase
+      .from("users")
+      .update(updates)
+      .eq("id", req.user.id)
+      .select("*")
+      .single();
+
+    if (error) {
+      return res.status(500).json({ success: false, message: error.message });
+    }
+
+    return res.status(200).json({
+      success: true,
+      message: "Profile updated successfully.",
+      user: formatUser(data),
+    });
+  } catch (err) {
+    next(err);
+  }
 };
 
 export const logout = async (req, res) => {

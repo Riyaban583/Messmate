@@ -111,25 +111,40 @@ export const uploadEvidence = async (files = [], entity, recordId) => {
   }
 };
 
-export const withSignedEvidence = async (record) => {
-  const evidence = record.evidence || [];
-  if (!evidence.length) return { ...record, evidence: [] };
+export const signEvidenceList = async (items = []) => {
+  if (!Array.isArray(items) || !items.length) return [];
   if (!storageClient) {
     const error = new Error("Secure media storage is not configured. Contact the administrator.");
     error.statusCode = 503;
     throw error;
   }
 
-  const signedEvidence = await Promise.all(
-    evidence.map(async (item) => {
+  return Promise.all(
+    items.map(async (item) => {
+      if (!item?.path) return item;
       const { data, error } = await storageClient.storage.from(BUCKET).createSignedUrl(item.path, SIGNED_URL_TTL_SECONDS);
-      if (error) {
-        const signError = new Error(`Unable to retrieve stored evidence: ${error.message}`);
-        signError.statusCode = 502;
-        throw signError;
+      if (error || !data?.signedUrl) {
+        console.warn(`[Evidence sign skipped] ${item.path}: ${error?.message || "missing signed URL"}`);
+        return { ...item, url: null };
       }
       return { ...item, url: data.signedUrl };
     })
   );
+};
+
+export const withSignedEvidence = async (record) => {
+  const signedEvidence = await signEvidenceList(record.evidence || []);
   return { ...record, evidence: signedEvidence };
+};
+
+export const withSignedComplaintMedia = async (record) => {
+  const [signedEvidence, signedResolutionMedia] = await Promise.all([
+    signEvidenceList(record.evidence || []),
+    signEvidenceList(record.resolutionMedia || []),
+  ]);
+  return {
+    ...record,
+    evidence: signedEvidence,
+    resolutionMedia: signedResolutionMedia,
+  };
 };

@@ -41,6 +41,7 @@ export const authApi = {
   login: (payload) => api.post("/auth/login", payload),
   register: (payload) => api.post("/auth/register", payload),
   me: () => api.get("/auth/me"),
+  updateProfile: (payload) => api.put("/auth/profile", payload),
   logout: () => api.post("/auth/logout"),
 };
 
@@ -63,9 +64,39 @@ export const feedbackApi = {
 export const complaintsApi = {
   submit: (payload, config) => api.post("/complaints", payload, config),
   mine: () => api.get("/complaints/my"),
+  detail: (id) => api.get(`/complaints/${id}`),
   adminList: (params) => api.get("/admin/complaints", { params }),
+  pendingApprovals: () => api.get("/admin/complaints/pending-approvals"),
+  assign: (id, staffId) => api.put(`/admin/complaints/${id}/assign`, { staffId }),
+  approveResolution: (id, payload) => api.put(`/admin/complaints/${id}/approve`, payload),
+  rejectResolution: (id, payload) => api.put(`/admin/complaints/${id}/reject`, payload),
   updateStatus: (id, payload) => api.put(`/admin/complaints/${id}/status`, payload),
   adminRemove: (id) => api.delete(`/admin/complaints/${id}`),
+};
+
+export const staffApi = {
+  stats: () => api.get("/staff/stats"),
+  complaints: (params) => api.get("/staff/complaints", { params }),
+  complaintDetail: (id) => api.get(`/staff/complaints/${id}`),
+  accept: (id, payload) => api.post(`/staff/complaints/${id}/accept`, payload),
+  progress: (id, payload) => api.put(`/staff/complaints/${id}/progress`, payload),
+  resolve: (id, payload, config) => api.post(`/staff/complaints/${id}/resolve`, payload, config),
+  todayMenu: () => api.get("/staff/menu/today"),
+  weeklyMenu: () => api.get("/staff/menu"),
+};
+
+export const adminStaffApi = {
+  list: () => api.get("/admin/staff"),
+  create: (payload) => api.post("/admin/staff", payload),
+  update: (id, payload) => api.put(`/admin/staff/${id}`, payload),
+  updateStatus: (id, isActive) => api.patch(`/admin/staff/${id}/status`, { isActive }),
+  complaints: (id) => api.get(`/admin/staff/${id}/complaints`),
+};
+
+export const notificationsApi = {
+  list: (params) => api.get("/notifications", { params }),
+  markRead: (id) => api.patch(`/notifications/${id}/read`),
+  markAllRead: () => api.patch("/notifications/read-all"),
 };
 
 export const suggestionsApi = {

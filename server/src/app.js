@@ -9,6 +9,9 @@ import feedbackRoutes from "./routes/feedbackRoutes.js";
 import complaintRoutes from "./routes/complaintRoutes.js";
 import suggestionRoutes from "./routes/suggestionRoutes.js";
 import analyticsRoutes from "./routes/analyticsRoutes.js";
+import staffRoutes from "./routes/staffRoutes.js";
+import adminStaffRoutes from "./routes/adminStaffRoutes.js";
+import notificationRoutes from "./routes/notificationRoutes.js";
 import { errorHandler } from "./middleware/errorMiddleware.js";
 import { apiLimiter } from "./middleware/rateLimiter.js";
 
@@ -85,10 +88,13 @@ app.use("/api/menu", menuRoutes);
 app.use("/api/feedback", feedbackRoutes);
 app.use("/api/complaints", complaintRoutes);
 app.use("/api/suggestions", suggestionRoutes);
+app.use("/api/notifications", notificationRoutes);
+app.use("/api/staff", staffRoutes);
 app.use("/api/admin/analytics", analyticsRoutes);
 app.use("/api/admin/feedback", feedbackRoutes);
 app.use("/api/admin/complaints", complaintRoutes);
 app.use("/api/admin/suggestions", suggestionRoutes);
+app.use("/api/admin/staff", adminStaffRoutes);
 
 // 404 handler
 app.use((req, res) => {

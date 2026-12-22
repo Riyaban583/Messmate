@@ -5,6 +5,7 @@ import {
   MessageSquareWarning,
   Star,
   ClipboardList,
+  ClipboardCheck,
   ShieldCheck,
   ArrowRight,
   CalendarDays,
@@ -13,27 +14,35 @@ import {
   CheckCircle2,
   TrendingUp,
   Activity,
+  HardHat,
 } from "lucide-react";
 import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianGrid } from "recharts";
 import KpiCard from "../components/KpiCard";
 import StatusBadge from "../components/StatusBadge";
 import { KpiGridSkeleton, CardSkeleton } from "../components/LoadingSkeleton";
-import { analyticsApi } from "../services/api";
+import { analyticsApi, complaintsApi } from "../services/api";
 import { formatDate } from "../utils/formatDate";
 
 export default function AdminDashboard() {
   const [summary, setSummary] = useState(null);
+  const [pendingApprovalsCount, setPendingApprovalsCount] = useState(0);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
   useEffect(() => {
     const fetchSummary = async () => {
       try {
-        const res = await analyticsApi.summary();
-        if (res?.data) {
-          setSummary(res.data);
+        const [analyticsRes, approvalsRes] = await Promise.allSettled([
+          analyticsApi.summary(),
+          complaintsApi.pendingApprovals(),
+        ]);
+        if (analyticsRes.status === "fulfilled" && analyticsRes.value?.data) {
+          setSummary(analyticsRes.value.data);
         } else {
           setError("Unable to load dashboard analytics.");
+        }
+        if (approvalsRes.status === "fulfilled") {
+          setPendingApprovalsCount(approvalsRes.value?.count ?? approvalsRes.value?.data?.length ?? 0);
         }
       } catch (err) {
         setError(err?.message || "Failed to fetch dashboard analytics from server.");
@@ -288,8 +297,29 @@ export default function AdminDashboard() {
         </>
       )}
 
+      {pendingApprovalsCount > 0 && (
+        <div className="card border-amber-300 bg-amber-50/80 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div className="flex items-center gap-3">
+            <div className="w-10 h-10 rounded-xl bg-amber-100 text-amber-800 flex items-center justify-center shrink-0">
+              <ClipboardCheck size={18} />
+            </div>
+            <div>
+              <p className="text-sm font-bold text-amber-950">
+                {pendingApprovalsCount} Staff Resolution{pendingApprovalsCount > 1 ? "s" : ""} Awaiting Your Approval
+              </p>
+              <p className="text-xs text-amber-800">
+                Verify after-fix photos and videos before closing student complaints.
+              </p>
+            </div>
+          </div>
+          <Link to="/admin/approvals" className="btn-primary text-xs shrink-0 self-start sm:self-auto">
+            Review Approvals
+          </Link>
+        </div>
+      )}
+
       {/* Quick Action Navigation Grid */}
-      <div className="grid sm:grid-cols-3 gap-4">
+      <div className="grid sm:grid-cols-2 lg:grid-cols-5 gap-4">
         <Link to="/admin/menu" className="card group hover:border-primary/40 transition-colors bg-white">
           <div className="w-9 h-9 rounded-xl bg-primary-50 text-primary border border-primary-100 flex items-center justify-center mb-2.5">
             <CalendarDays size={18} />
@@ -301,6 +331,28 @@ export default function AdminDashboard() {
           <p className="text-xs text-ink-secondary mt-1">Add, edit, delete dishes, and publish weekly schedules.</p>
         </Link>
 
+        <Link to="/admin/staff" className="card group hover:border-amber-300 transition-colors bg-white">
+          <div className="w-9 h-9 rounded-xl bg-amber-50 text-amber-700 border border-amber-200 flex items-center justify-center mb-2.5">
+            <HardHat size={18} />
+          </div>
+          <h3 className="text-sm font-bold text-ink-primary group-hover:text-amber-700 transition-colors font-display flex items-center justify-between">
+            <span>Staff Management</span>
+            <ArrowRight size={14} className="opacity-0 group-hover:opacity-100 transition-opacity" />
+          </h3>
+          <p className="text-xs text-ink-secondary mt-1">Create mess staff accounts, roles, and track workloads.</p>
+        </Link>
+
+        <Link to="/admin/approvals" className="card group hover:border-emerald-300 transition-colors bg-white">
+          <div className="w-9 h-9 rounded-xl bg-emerald-50 text-emerald-700 border border-emerald-200 flex items-center justify-center mb-2.5">
+            <ClipboardCheck size={18} />
+          </div>
+          <h3 className="text-sm font-bold text-ink-primary group-hover:text-emerald-700 transition-colors font-display flex items-center justify-between">
+            <span>Pending Approvals ({pendingApprovalsCount})</span>
+            <ArrowRight size={14} className="opacity-0 group-hover:opacity-100 transition-opacity" />
+          </h3>
+          <p className="text-xs text-ink-secondary mt-1">Verify staff resolution photos/videos and approve closure.</p>
+        </Link>
+
         <Link to="/admin/complaints" className="card group hover:border-rose-300 transition-colors bg-white">
           <div className="w-9 h-9 rounded-xl bg-rose-50 text-rose-600 border border-rose-200 flex items-center justify-center mb-2.5">
             <AlertCircle size={18} />
@@ -309,7 +361,7 @@ export default function AdminDashboard() {
             <span>Manage Complaints</span>
             <ArrowRight size={14} className="opacity-0 group-hover:opacity-100 transition-opacity" />
           </h3>
-          <p className="text-xs text-ink-secondary mt-1">Review student tickets, update statuses, and post responses.</p>
+          <p className="text-xs text-ink-secondary mt-1">Assign tickets to staff, update statuses, and respond.</p>
         </Link>
 
         <Link to="/admin/suggestions" className="card group hover:border-amber-300 transition-colors bg-white">

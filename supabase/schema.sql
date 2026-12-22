@@ -15,7 +15,10 @@ CREATE TABLE IF NOT EXISTS public.users (
     name VARCHAR(255) NOT NULL,
     email VARCHAR(255) UNIQUE NOT NULL,
     password_hash VARCHAR(255) NOT NULL,
-    role VARCHAR(50) DEFAULT 'student' CHECK (role IN ('student', 'admin')),
+    role VARCHAR(50) DEFAULT 'student' CHECK (role IN ('student', 'staff', 'admin')),
+    staff_role VARCHAR(100) DEFAULT '',
+    phone VARCHAR(30) DEFAULT '',
+    is_active BOOLEAN NOT NULL DEFAULT true,
     hostel_id VARCHAR(100) DEFAULT 'Block-A',
     room_number VARCHAR(50) DEFAULT '',
     created_at TIMESTAMPTZ DEFAULT NOW(),
@@ -62,12 +65,35 @@ CREATE TABLE IF NOT EXISTS public.complaints (
     category VARCHAR(100) NOT NULL,
     meal VARCHAR(50) DEFAULT 'General',
     priority VARCHAR(20) DEFAULT 'Medium' CHECK (priority IN ('Low', 'Medium', 'High', 'Urgent')),
-    status VARCHAR(50) DEFAULT 'Pending' CHECK (status IN ('Pending', 'Under Review', 'Resolved', 'Rejected')),
+    status VARCHAR(50) DEFAULT 'Pending' CHECK (
+        status IN (
+            'Pending',
+            'Accepted',
+            'Under Review',
+            'In Progress',
+            'RESOLVED_PENDING_APPROVAL',
+            'Resolved',
+            'Reopened',
+            'Rejected',
+            'Closed'
+        )
+    ),
     title VARCHAR(255) NOT NULL,
     description TEXT NOT NULL,
     admin_response TEXT DEFAULT '',
     is_anonymous BOOLEAN DEFAULT false,
     evidence JSONB NOT NULL DEFAULT '[]'::JSONB,
+    assigned_staff_id TEXT REFERENCES public.users(id) ON DELETE SET NULL,
+    assigned_staff_name VARCHAR(255) DEFAULT '',
+    accepted_at TIMESTAMPTZ,
+    progress_updates JSONB NOT NULL DEFAULT '[]'::JSONB,
+    resolution_description TEXT DEFAULT '',
+    resolution_media JSONB NOT NULL DEFAULT '[]'::JSONB,
+    resolution_submitted_at TIMESTAMPTZ,
+    approved_by TEXT REFERENCES public.users(id) ON DELETE SET NULL,
+    approved_by_name VARCHAR(255) DEFAULT '',
+    approved_at TIMESTAMPTZ,
+    rejection_reason TEXT DEFAULT '',
     created_at TIMESTAMPTZ DEFAULT NOW(),
     resolved_at TIMESTAMPTZ
 );
@@ -144,8 +170,27 @@ CREATE TABLE IF NOT EXISTS public.food_items (
 CREATE INDEX IF NOT EXISTS idx_feedbacks_date ON public.feedbacks(date);
 CREATE INDEX IF NOT EXISTS idx_feedbacks_food_name ON public.feedbacks(food_name);
 CREATE INDEX IF NOT EXISTS idx_complaints_status ON public.complaints(status);
+CREATE INDEX IF NOT EXISTS idx_complaints_assigned_staff ON public.complaints(assigned_staff_id, status);
+CREATE INDEX IF NOT EXISTS idx_users_role_active ON public.users(role, is_active);
 CREATE INDEX IF NOT EXISTS idx_suggestions_status ON public.suggestions(status);
 CREATE INDEX IF NOT EXISTS idx_suggestions_upvotes ON public.suggestions(upvote_count DESC);
+
+-- --------------------------------------------------------------------
+-- 7. NOTIFICATIONS TABLE
+-- --------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS public.notifications (
+    id TEXT PRIMARY KEY DEFAULT ('notif_' || gen_random_uuid()::text),
+    recipient_id TEXT NOT NULL REFERENCES public.users(id) ON DELETE CASCADE,
+    recipient_role VARCHAR(30) NOT NULL CHECK (recipient_role IN ('student', 'staff', 'admin')),
+    type VARCHAR(80) NOT NULL,
+    title VARCHAR(200) NOT NULL,
+    message TEXT NOT NULL,
+    complaint_id TEXT REFERENCES public.complaints(id) ON DELETE CASCADE,
+    is_read BOOLEAN NOT NULL DEFAULT false,
+    created_at TIMESTAMPTZ DEFAULT NOW()
+);
+
+CREATE INDEX IF NOT EXISTS idx_notifications_recipient ON public.notifications(recipient_id, is_read, created_at DESC);
 
 -- --------------------------------------------------------------------
 -- ROW LEVEL SECURITY
@@ -159,6 +204,7 @@ ALTER TABLE public.complaints ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.suggestions ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.suggestion_votes ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.food_items ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.notifications ENABLE ROW LEVEL SECURITY;
 
 -- Permissive public policies for API backend access
 DROP POLICY IF EXISTS "Public Read Access Menus" ON public.menus;

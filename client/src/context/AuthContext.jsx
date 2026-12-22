@@ -52,9 +52,9 @@ export function AuthProvider({ children }) {
     }
   };
 
-  const register = async ({ name, email, password, role = "student", roomNumber }) => {
+  const register = async ({ name, email, password, role = "student", roomNumber = "", staffRole = "", phone = "" }) => {
     try {
-      const res = await authApi.register({ name, email, password, role, roomNumber });
+      const res = await authApi.register({ name, email, password, role, roomNumber, staffRole, phone });
       if (res?.success && res.token) {
         localStorage.setItem("messmate_token", res.token);
         localStorage.setItem("messmate_user", JSON.stringify(res.user));
@@ -81,8 +81,18 @@ export function AuthProvider({ children }) {
     setUser(null);
   };
 
+  const updateUserProfile = async (payload) => {
+    const res = await authApi.updateProfile(payload);
+    if (res?.success && res.user) {
+      localStorage.setItem("messmate_user", JSON.stringify(res.user));
+      setUser(res.user);
+      return res.user;
+    }
+    throw new Error(res?.message || "Failed to update profile.");
+  };
+
   return (
-    <AuthContext.Provider value={{ user, loading, login, register, logout }}>
+    <AuthContext.Provider value={{ user, loading, login, register, logout, updateUserProfile }}>
       {children}
     </AuthContext.Provider>
   );

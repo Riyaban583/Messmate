@@ -381,9 +381,15 @@ export default function Dashboard() {
                 >
                   <div className="min-w-0">
                     <p className="text-xs font-semibold text-ink-primary truncate">{cmp.title}</p>
-                    <p className="text-[11px] text-ink-muted">
+                    <p className="text-[11px] text-ink-muted truncate">
                       {cmp.category} • {formatDate(cmp.createdAt)}
+                      {cmp.assignedStaff ? ` • ${cmp.assignedStaff.name}` : ""}
                     </p>
+                    {cmp.resolutionDescription && (
+                      <p className="text-[11px] text-emerald-700 font-medium truncate mt-0.5">
+                        Resolution submitted: {cmp.resolutionDescription}
+                      </p>
+                    )}
                   </div>
                   <StatusBadge status={cmp.status} />
                 </div>

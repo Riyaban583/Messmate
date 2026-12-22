@@ -6,7 +6,17 @@ import { complaintsApi } from "../services/api";
 import { useToast } from "../context/ToastContext";
 import MediaPicker from "../components/MediaPicker";
 
-const categories = ["Food Quality", "Hygiene", "Taste", "Quantity", "Infrastructure", "Staff Behavior", "Timing", "Other"];
+const categories = [
+  "Food Quality",
+  "Food Hygiene",
+  "Water Issues",
+  "Cleaning",
+  "Mess Infrastructure",
+  "Food Quantity",
+  "Staff Behavior",
+  "Timing",
+  "Other",
+];
 const meals = ["Breakfast", "Lunch", "Snacks", "Dinner", "General"];
 const priorities = ["Low", "Medium", "High", "Urgent"];
 const PAGE_SIZE = 6;
@@ -96,7 +106,7 @@ export default function Complaints() {
 
     const matchesSearch = titleMatch || descMatch || catMatch;
     const rawStatus = c.status || "Pending";
-    const normalizedStatus = rawStatus === "Submitted" ? "Pending" : rawStatus === "In Progress" ? "Under Review" : rawStatus;
+    const normalizedStatus = rawStatus === "Submitted" ? "Pending" : rawStatus;
     const matchesStatus = statusFilter === "all" || normalizedStatus === statusFilter;
     return matchesSearch && matchesStatus;
   });
@@ -251,8 +261,11 @@ export default function Complaints() {
           {[
             { id: "all", label: "All Tickets" },
             { id: "Pending", label: "Pending" },
-            { id: "Under Review", label: "Under Review" },
-            { id: "Resolved", label: "Resolved" },
+            { id: "Accepted", label: "Accepted" },
+            { id: "In Progress", label: "In Progress" },
+            { id: "RESOLVED_PENDING_APPROVAL", label: "Awaiting Approval" },
+            { id: "Resolved", label: "Approved / Resolved" },
+            { id: "Reopened", label: "Reopened" },
             { id: "Rejected", label: "Rejected" },
           ].map((st) => (
             <button

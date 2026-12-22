@@ -1,17 +1,64 @@
 import { useState } from "react";
-import { useNavigate, Link } from "react-router-dom";
+import { useNavigate, Link, useSearchParams } from "react-router-dom";
 import { useAuth } from "../hooks/useAuth";
 import { useToast } from "../context/ToastContext";
 import GoogleSignInButton from "../components/GoogleSignInButton";
 import { isSchoolEmail } from "../utils/validateEmail";
-import { UtensilsCrossed, Eye, EyeOff, Loader2, Check, ShieldAlert } from "lucide-react";
+import {
+  UtensilsCrossed,
+  Eye,
+  EyeOff,
+  Loader2,
+  Check,
+  ShieldAlert,
+  UserCheck,
+  HardHat,
+  ShieldCheck,
+} from "lucide-react";
+
+const STAFF_POSITIONS = [
+  "Mess Worker",
+  "Mess Supervisor",
+  "Mess In-Charge",
+  "Cook / Chef",
+  "Helper / Cleaner",
+];
+
+const ADMIN_POSITIONS = [
+  "Mess Warden",
+  "Hostel Warden",
+  "Mess Secretary",
+  "Assistant Warden",
+  "Mess Manager",
+];
+
+const getRoleHome = (role) => {
+  if (role === "admin") return "/admin";
+  if (role === "staff") return "/staff";
+  return "/";
+};
 
 export default function Register() {
   const { register } = useAuth();
   const toast = useToast();
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
 
-  const [form, setForm] = useState({ name: "", email: "", password: "", roomNumber: "" });
+  const initialRoleParam = searchParams.get("role");
+  const initialRole = ["student", "staff", "admin"].includes(initialRoleParam)
+    ? initialRoleParam
+    : "student";
+
+  const [role, setRole] = useState(initialRole);
+  const [form, setForm] = useState({
+    name: "",
+    email: "",
+    password: "",
+    roomNumber: "",
+    staffPosition: STAFF_POSITIONS[0],
+    adminPosition: ADMIN_POSITIONS[0],
+    phone: "",
+  });
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
@@ -23,14 +70,21 @@ export default function Register() {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    if (!form.name || !form.email || !form.password) {
+    if (!form.name.trim() || !form.email.trim() || !form.password) {
       setError("Name, email, and password are required.");
       return;
     }
-    if (!isSchoolEmail(form.email)) {
-      setError("Invalid email format. Only official institutional email addresses (e.g. student@hostel.edu, alex@iitb.ac.in) are permitted.");
+
+    const basicEmailValid = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email.trim());
+    if (!basicEmailValid || (role === "student" && !isSchoolEmail(form.email))) {
+      setError(
+        role === "student"
+          ? "Invalid email format. Only official institutional email addresses (e.g. student@hostel.edu, alex@iitb.ac.in) are permitted."
+          : "Please enter a valid email address."
+      );
       return;
     }
+
     if (form.password.length < 12) {
       setError("Password must be at least 12 characters long.");
       return;
@@ -40,21 +94,25 @@ export default function Register() {
       return;
     }
 
+    const position = role === "staff" ? form.staffPosition : role === "admin" ? form.adminPosition : "";
+
     setError("");
     setLoading(true);
 
     try {
       const user = await register({
-        name: form.name,
-        email: form.email,
+        name: form.name.trim(),
+        email: form.email.trim(),
         password: form.password,
-        role: "student",
-        roomNumber: form.roomNumber,
+        role,
+        roomNumber: role === "student" ? form.roomNumber.trim() : "",
+        staffRole: position,
+        phone: role !== "student" ? form.phone.trim() : "",
       });
 
       if (user) {
         toast.success("Account created successfully! Welcome to MessMate.");
-        navigate("/");
+        navigate(getRoleHome(user.role));
       }
     } catch (err) {
       const msg = err.message || "Failed to create account. Please try again.";
@@ -72,29 +130,88 @@ export default function Register() {
           <div className="inline-flex w-12 h-12 rounded-2xl bg-gradient-to-br from-primary-500 to-primary-600 items-center justify-center text-white shadow-lg shadow-primary-500/30 mb-1">
             <UtensilsCrossed size={24} />
           </div>
-          <h1 className="text-2xl font-bold font-display text-ink-primary">Join MessMate</h1>
-          <p className="text-sm text-ink-secondary">Student Registration & Dining Feedback Portal</p>
+          <h1 className="text-2xl font-bold font-display text-ink-primary">Create Account</h1>
+          <p className="text-sm text-ink-secondary">
+            {role === "staff"
+              ? "Mess Staff Registration & Complaint Resolution Portal"
+              : role === "admin"
+                ? "Mess Administration Registration Portal"
+                : "Student Registration & Dining Feedback Portal"}
+          </p>
         </div>
 
-        {/* Google Sign In Option */}
-        <div className="space-y-3">
-          <GoogleSignInButton
-            role="student"
-            onSuccess={() => {
-              toast.success("Signed in with Google successfully!");
-              navigate("/");
+        {/* 3-Role Switcher */}
+        <div className="grid grid-cols-3 bg-surface-muted p-1 rounded-2xl border border-border/70 gap-1">
+          <button
+            type="button"
+            onClick={() => {
+              setRole("student");
+              setError("");
             }}
-            onError={(msg) => {
-              setError(msg);
-              toast.error(msg);
+            className={`flex items-center justify-center gap-1.5 text-xs font-semibold py-2.5 rounded-xl transition-all cursor-pointer ${
+              role === "student"
+                ? "bg-white text-primary shadow-xs border border-border/50"
+                : "text-ink-secondary hover:text-ink-primary"
+            }`}
+          >
+            <UserCheck size={15} />
+            <span>Student</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              setRole("staff");
+              setError("");
             }}
-          />
+            className={`flex items-center justify-center gap-1.5 text-xs font-semibold py-2.5 rounded-xl transition-all cursor-pointer ${
+              role === "staff"
+                ? "bg-white text-amber-700 shadow-xs border border-border/50"
+                : "text-ink-secondary hover:text-ink-primary"
+            }`}
+          >
+            <HardHat size={15} />
+            <span>Mess Staff</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              setRole("admin");
+              setError("");
+            }}
+            className={`flex items-center justify-center gap-1.5 text-xs font-semibold py-2.5 rounded-xl transition-all cursor-pointer ${
+              role === "admin"
+                ? "bg-white text-secondary shadow-xs border border-border/50"
+                : "text-ink-secondary hover:text-ink-primary"
+            }`}
+          >
+            <ShieldCheck size={15} />
+            <span>Admin</span>
+          </button>
+        </div>
 
-          <div className="relative flex items-center justify-center my-3">
-            <div className="border-t border-border/80 w-full"></div>
-            <span className="bg-white px-3 text-xs font-semibold text-ink-muted uppercase tracking-wider absolute">OR REGISTER WITH EMAIL</span>
+        {/* Google Sign In Option for Students */}
+        {role === "student" && (
+          <div className="space-y-3">
+            <GoogleSignInButton
+              role="student"
+              onSuccess={() => {
+                toast.success("Signed in with Google successfully!");
+                navigate("/");
+              }}
+              onError={(msg) => {
+                setError(msg);
+                toast.error(msg);
+              }}
+            />
+
+            <div className="relative flex items-center justify-center my-3">
+              <div className="border-t border-border/80 w-full"></div>
+              <span className="bg-white px-3 text-xs font-semibold text-ink-muted uppercase tracking-wider absolute">
+                OR REGISTER WITH EMAIL
+              </span>
+            </div>
           </div>
-        </div>
+        )}
 
         {/* Registration Form */}
         <form onSubmit={handleSubmit} className="space-y-4">
@@ -108,13 +225,13 @@ export default function Register() {
               value={form.name}
               onChange={update("name")}
               className="w-full bg-surface-muted/40 border border-border rounded-xl px-3.5 py-2.5 text-sm text-ink-primary focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary-500/20 transition-all"
-              placeholder="Aarav Sharma"
+              placeholder={role === "student" ? "Aarav Sharma" : "e.g. Sunita Sharma"}
             />
           </div>
 
           <div>
             <label className="text-xs font-semibold text-ink-secondary block mb-1.5">
-              Institutional Email *
+              {role === "student" ? "Institutional Email *" : "Work Email Address *"}
             </label>
             <input
               type="email"
@@ -122,22 +239,61 @@ export default function Register() {
               value={form.email}
               onChange={update("email")}
               className="w-full bg-surface-muted/40 border border-border rounded-xl px-3.5 py-2.5 text-sm text-ink-primary focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary-500/20 transition-all"
-              placeholder="student@hostel.edu"
+              placeholder={
+                role === "admin"
+                  ? "admin@hostel.edu"
+                  : role === "staff"
+                    ? "staff@hostel.edu"
+                    : "student@hostel.edu"
+              }
             />
           </div>
 
-          <div>
-            <label className="text-xs font-semibold text-ink-secondary block mb-1.5">
-              Hostel Room Number (Optional)
-            </label>
-            <input
-              type="text"
-              value={form.roomNumber}
-              onChange={update("roomNumber")}
-              className="w-full bg-surface-muted/40 border border-border rounded-xl px-3.5 py-2.5 text-sm text-ink-primary focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary-500/20 transition-all"
-              placeholder="e.g. Block-A Room 302"
-            />
-          </div>
+          {role === "student" ? (
+            <div>
+              <label className="text-xs font-semibold text-ink-secondary block mb-1.5">
+                Hostel Room Number (Optional)
+              </label>
+              <input
+                type="text"
+                value={form.roomNumber}
+                onChange={update("roomNumber")}
+                className="w-full bg-surface-muted/40 border border-border rounded-xl px-3.5 py-2.5 text-sm text-ink-primary focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary-500/20 transition-all"
+                placeholder="e.g. Block-A Room 302"
+              />
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label className="text-xs font-semibold text-ink-secondary block mb-1.5">
+                  {role === "staff" ? "Staff Position *" : "Admin Position *"}
+                </label>
+                <select
+                  value={role === "staff" ? form.staffPosition : form.adminPosition}
+                  onChange={update(role === "staff" ? "staffPosition" : "adminPosition")}
+                  className="w-full bg-surface-muted/40 border border-border rounded-xl px-3 py-2.5 text-sm text-ink-primary focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary-500/20 transition-all"
+                >
+                  {(role === "staff" ? STAFF_POSITIONS : ADMIN_POSITIONS).map((pos) => (
+                    <option key={pos} value={pos}>
+                      {pos}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <div>
+                <label className="text-xs font-semibold text-ink-secondary block mb-1.5">
+                  Phone Number (Optional)
+                </label>
+                <input
+                  type="text"
+                  value={form.phone}
+                  onChange={update("phone")}
+                  className="w-full bg-surface-muted/40 border border-border rounded-xl px-3.5 py-2.5 text-sm text-ink-primary focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary-500/20 transition-all"
+                  placeholder="+91 98XXXXXXXX"
+                />
+              </div>
+            </div>
+          )}
 
           <div>
             <label className="text-xs font-semibold text-ink-secondary block mb-1.5">
@@ -168,7 +324,11 @@ export default function Register() {
               <div className="mt-2.5 space-y-1.5">
                 <div className="flex items-center text-[11px] text-ink-muted">
                   <span className="flex items-center gap-1">
-                    {isMinLength ? <Check size={12} className="text-emerald-600" /> : <ShieldAlert size={12} className="text-rose-500" />}
+                    {isMinLength ? (
+                      <Check size={12} className="text-emerald-600" />
+                    ) : (
+                      <ShieldAlert size={12} className="text-rose-500" />
+                    )}
                     At least 12 characters; maximum 72 UTF-8 bytes
                   </span>
                 </div>
@@ -193,7 +353,13 @@ export default function Register() {
                 <span>Creating Account...</span>
               </>
             ) : (
-              <span>Register Student Account</span>
+              <span>
+                {role === "staff"
+                  ? "Register Mess Staff Account"
+                  : role === "admin"
+                    ? "Register Admin Account"
+                    : "Register Student Account"}
+              </span>
             )}
           </button>
         </form>

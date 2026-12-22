@@ -26,8 +26,22 @@ const userSchema = new mongoose.Schema(
     },
     role: {
       type: String,
-      enum: ["student", "admin"],
+      enum: ["student", "staff", "admin"],
       default: "student",
+    },
+    staffRole: {
+      type: String,
+      enum: ["Mess Worker", "Mess Supervisor", "Mess In-Charge", ""],
+      default: "",
+    },
+    phone: {
+      type: String,
+      trim: true,
+      default: "",
+    },
+    isActive: {
+      type: Boolean,
+      default: true,
     },
     hostelId: {
       type: String,
@@ -44,6 +58,8 @@ const userSchema = new mongoose.Schema(
   },
   { timestamps: true }
 );
+
+userSchema.index({ role: 1, isActive: 1 });
 
 // Encrypt password before saving
 userSchema.pre("save", async function (next) {

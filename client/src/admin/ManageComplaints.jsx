@@ -2,20 +2,43 @@ import { useState, useEffect } from "react";
 import StatusBadge from "../components/StatusBadge";
 import { CardSkeleton } from "../components/LoadingSkeleton";
 import ConfirmModal from "../components/ConfirmModal";
-import { complaintsApi } from "../services/api";
+import { complaintsApi, adminStaffApi } from "../services/api";
 import { useToast } from "../context/ToastContext";
-import { AlertCircle, CheckCircle2, ShieldAlert, User, Search } from "lucide-react";
+import { Link } from "react-router-dom";
+import { AlertCircle, CheckCircle2, HardHat, ShieldAlert, User, Search } from "lucide-react";
 import EvidenceGallery from "../components/EvidenceGallery";
 import { formatDate } from "../utils/formatDate";
+import { formatStatusLabel } from "../utils/ratingColor";
 
-const statuses = ["Pending", "Under Review", "Resolved", "Rejected"];
-const categories = ["Food Quality", "Hygiene", "Taste", "Quantity", "Infrastructure", "Staff Behavior", "Timing", "Other"];
+const statuses = [
+  "Pending",
+  "Accepted",
+  "In Progress",
+  "RESOLVED_PENDING_APPROVAL",
+  "Resolved",
+  "Reopened",
+  "Rejected",
+];
+const categories = [
+  "Food Quality",
+  "Food Hygiene",
+  "Hygiene",
+  "Water Issues",
+  "Cleaning",
+  "Mess Infrastructure",
+  "Infrastructure",
+  "Taste",
+  "Food Quantity",
+  "Quantity",
+  "Staff Behavior",
+  "Timing",
+  "Other",
+];
 const priorities = ["Low", "Medium", "High", "Urgent"];
 
 const normalizeStatus = (status) => {
   if (!status || status === "Submitted") return "Pending";
   if (status === "Review") return "Under Review";
-  if (status === "In Progress") return "Under Review";
   return status;
 };
 const PAGE_SIZE = 6;
@@ -23,6 +46,8 @@ const PAGE_SIZE = 6;
 export default function ManageComplaints() {
   const toast = useToast();
   const [complaints, setComplaints] = useState([]);
+  const [staffMembers, setStaffMembers] = useState([]);
+  const [assigningId, setAssigningId] = useState(null);
   const [filter, setFilter] = useState("All");
   const [categoryFilter, setCategoryFilter] = useState("All");
   const [priorityFilter, setPriorityFilter] = useState("All");
@@ -38,11 +63,17 @@ export default function ManageComplaints() {
   useEffect(() => {
     const fetchComplaints = async () => {
       try {
-        const res = await complaintsApi.adminList();
-        if (res?.data) {
-          setComplaints(res.data);
+        const [compRes, staffRes] = await Promise.allSettled([
+          complaintsApi.adminList(),
+          adminStaffApi.list(),
+        ]);
+        if (compRes.status === "fulfilled" && compRes.value?.data) {
+          setComplaints(compRes.value.data);
         } else {
           setError("Unable to load complaints.");
+        }
+        if (staffRes.status === "fulfilled" && staffRes.value?.staff) {
+          setStaffMembers(staffRes.value.staff.filter((s) => s.isActive));
         }
       } catch (err) {
         setError(err?.message || "Failed to fetch complaints from server.");
@@ -53,6 +84,25 @@ export default function ManageComplaints() {
 
     fetchComplaints();
   }, []);
+
+  const handleAssignStaff = async (complaintId, staffId) => {
+    if (!staffId) return;
+    setAssigningId(complaintId);
+    try {
+      const res = await complaintsApi.assign(complaintId, staffId);
+      const updated = res?.data;
+      if (updated) {
+        setComplaints((prev) =>
+          prev.map((c) => (c.id === complaintId || c._id === complaintId ? updated : c))
+        );
+      }
+      toast.success(res?.message || "Staff assigned.");
+    } catch (err) {
+      toast.error(err?.message || "Could not assign staff member.");
+    } finally {
+      setAssigningId(null);
+    }
+  };
 
   const handleUpdate = async (id, newStatus, newResponse) => {
     setUpdatingId(id);
@@ -152,7 +202,7 @@ export default function ManageComplaints() {
                   : "border-border text-ink-secondary hover:bg-surface-muted bg-surface-muted/40"
               }`}
             >
-              {s}
+              {s === "All" ? "All" : formatStatusLabel(s)}
             </button>
           ))}
         </div>
@@ -232,10 +282,57 @@ export default function ManageComplaints() {
 
               <EvidenceGallery evidence={c.evidence} />
 
+              {/* Staff Assignment & Resolution Proof Preview */}
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 p-3 rounded-xl bg-surface-muted/50 border border-border/70">
+                <div className="flex items-center gap-2 text-xs text-ink-secondary">
+                  <HardHat size={14} className="text-amber-700 shrink-0" />
+                  <span>
+                    Assigned Staff:{" "}
+                    <strong className="text-ink-primary">
+                      {c.assignedStaff ? `${c.assignedStaff.name} (${c.assignedStaff.staffRole})` : "Unassigned"}
+                    </strong>
+                  </span>
+                </div>
+                <div className="flex items-center gap-2">
+                  <select
+                    aria-label="Assign staff member"
+                    value={c.assignedStaffId || ""}
+                    disabled={assigningId === complaintId || c.status === "Resolved"}
+                    onChange={(e) => handleAssignStaff(complaintId, e.target.value)}
+                    className="input-field py-1.5 px-2.5 text-xs w-52"
+                  >
+                    <option value="">Assign to Staff...</option>
+                    {staffMembers.map((staff) => (
+                      <option key={staff.id} value={staff.id}>
+                        {staff.name} ({staff.staffRole})
+                      </option>
+                    ))}
+                  </select>
+                  {c.status === "RESOLVED_PENDING_APPROVAL" && (
+                    <Link
+                      to="/admin/approvals"
+                      className="btn-primary text-xs py-1.5 px-3 whitespace-nowrap"
+                    >
+                      Verify Proof
+                    </Link>
+                  )}
+                </div>
+              </div>
+
+              {(c.resolutionDescription || c.resolutionMedia?.length > 0) && (
+                <div className="p-3 rounded-xl bg-amber-50/50 border border-amber-200/80 space-y-2">
+                  <p className="text-xs font-bold text-amber-900">Staff Resolution Submission:</p>
+                  {c.resolutionDescription && (
+                    <p className="text-xs text-ink-secondary">{c.resolutionDescription}</p>
+                  )}
+                  <EvidenceGallery evidence={c.resolutionMedia || []} />
+                </div>
+              )}
+
               {/* Admin Response & Status Selector */}
               <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 pt-1">
                 <div className="grid grid-cols-2 sm:flex sm:flex-wrap gap-1.5">
-                  {statuses.map((status) => {
+                  {["Pending", "Under Review", "Resolved", "Rejected"].map((status) => {
                     const isActive = normalizeStatus(c.status) === status;
                     return (
                       <button
