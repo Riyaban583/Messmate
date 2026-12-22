@@ -32,7 +32,13 @@ export default function StaffMenu() {
         const tData = todayRes?.data || null;
         setTodayMenu(tData);
         if (tData?.day) setSelectedDay(tData.day);
-        setWeeklyMenus(weekRes?.data || []);
+        const rawWeekly = weekRes?.data;
+        const normalizedWeekly = Array.isArray(rawWeekly)
+          ? rawWeekly
+          : rawWeekly && typeof rawWeekly === "object"
+            ? Object.values(rawWeekly)
+            : [];
+        setWeeklyMenus(normalizedWeekly);
       } catch (err) {
         if (!active) return;
         setError(err.message || "Failed to load mess menu.");
@@ -49,7 +55,10 @@ export default function StaffMenu() {
   const currentDayDoc =
     tab === "today"
       ? todayMenu
-      : weeklyMenus.find((m) => m.day === selectedDay) || { day: selectedDay, meals: {} };
+      : (Array.isArray(weeklyMenus) ? weeklyMenus.find((m) => m?.day === selectedDay) : weeklyMenus?.[selectedDay]) || {
+          day: selectedDay,
+          meals: {},
+        };
 
   const meals = currentDayDoc?.meals || {};
 
