@@ -346,7 +346,7 @@ export default function ManageStaff() {
                   type="email"
                   value={form.email}
                   onChange={(e) => setForm({ ...form, email: e.target.value })}
-                  placeholder="e.g., sunita.staff@hostel.edu"
+                  placeholder="e.g., sunita@gmail.com"
                   className="input-field text-sm"
                   required
                 />

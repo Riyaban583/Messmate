@@ -76,11 +76,12 @@ export default function Register() {
     }
 
     const basicEmailValid = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email.trim());
-    if (!basicEmailValid || (role === "student" && !isSchoolEmail(form.email))) {
+    const requiresInstitutionalEmail = role === "student" || role === "admin";
+    if (!basicEmailValid || (requiresInstitutionalEmail && !isSchoolEmail(form.email))) {
       setError(
-        role === "student"
+        requiresInstitutionalEmail
           ? "Invalid email format. Only official institutional email addresses (e.g. student@hostel.edu, alex@iitb.ac.in) are permitted."
-          : "Please enter a valid email address."
+          : "Please enter a valid email address (e.g. messstaff@gmail.com)."
       );
       return;
     }
@@ -231,7 +232,7 @@ export default function Register() {
 
           <div>
             <label className="text-xs font-semibold text-ink-secondary block mb-1.5">
-              {role === "student" ? "Institutional Email *" : "Work Email Address *"}
+              {role === "staff" ? "Email Address (Gmail / Personal Email) *" : "Institutional Email *"}
             </label>
             <input
               type="email"
@@ -243,7 +244,7 @@ export default function Register() {
                 role === "admin"
                   ? "admin@hostel.edu"
                   : role === "staff"
-                    ? "staff@hostel.edu"
+                    ? "messstaff@gmail.com"
                     : "student@hostel.edu"
               }
             />

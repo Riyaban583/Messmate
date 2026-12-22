@@ -31,11 +31,12 @@ export default function Login() {
       return;
     }
     const basicEmailValid = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim());
-    if (!basicEmailValid || (role === "student" && !isSchoolEmail(email))) {
+    const requiresInstitutionalEmail = role === "student" || role === "admin";
+    if (!basicEmailValid || (requiresInstitutionalEmail && !isSchoolEmail(email))) {
       setError(
-        role === "student"
+        requiresInstitutionalEmail
           ? "Please use an official institutional email (e.g. student@hostel.edu, name@iitb.ac.in)."
-          : "Please enter a valid email address."
+          : "Please enter a valid email address (e.g. staff@gmail.com)."
       );
       return;
     }
@@ -108,31 +109,33 @@ export default function Login() {
           </button>
         </div>
 
-        {/* Google OAuth Option */}
-        <div className="space-y-3">
-          <GoogleSignInButton
-            role={role}
-            onSuccess={() => {
-              toast.success("Signed in with Google successfully!");
-              navigate(getRoleHome(role));
-            }}
-            onError={(msg) => {
-              setError(msg);
-              toast.error(msg);
-            }}
-          />
+        {/* Google OAuth Option (Student & Admin institutional accounts) */}
+        {role !== "staff" && (
+          <div className="space-y-3">
+            <GoogleSignInButton
+              role={role}
+              onSuccess={() => {
+                toast.success("Signed in with Google successfully!");
+                navigate(getRoleHome(role));
+              }}
+              onError={(msg) => {
+                setError(msg);
+                toast.error(msg);
+              }}
+            />
 
-          <div className="relative flex items-center justify-center my-3">
-            <div className="border-t border-border/80 w-full"></div>
-            <span className="bg-white px-3 text-xs font-semibold text-ink-muted uppercase tracking-wider absolute">OR</span>
+            <div className="relative flex items-center justify-center my-3">
+              <div className="border-t border-border/80 w-full"></div>
+              <span className="bg-white px-3 text-xs font-semibold text-ink-muted uppercase tracking-wider absolute">OR</span>
+            </div>
           </div>
-        </div>
+        )}
 
         {/* Email & Password Form */}
         <form onSubmit={handleSubmit} className="space-y-4">
           <div>
             <label className="text-xs font-semibold text-ink-secondary block mb-1.5" htmlFor="email">
-              Institutional Email
+              {role === "staff" ? "Email Address (Gmail / Personal Email)" : "Institutional Email"}
             </label>
             <input
               id="email"
@@ -145,7 +148,7 @@ export default function Login() {
                 role === "admin"
                   ? "admin@hostel.edu"
                   : role === "staff"
-                    ? "staff@hostel.edu"
+                    ? "staff@gmail.com"
                     : "student@hostel.edu"
               }
             />
