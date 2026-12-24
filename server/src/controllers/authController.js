@@ -3,6 +3,7 @@ import bcrypt from "bcryptjs";
 import { supabase, isSupabaseConfigured } from "../config/supabase.js";
 import { getJwtSecret, isValidPassword } from "../config/auth.js";
 import { STAFF_ROLES, ADMIN_POSITIONS } from "../utils/complaintValidation.js";
+import { isCollegeStudentEmail } from "../utils/validateEmail.js";
 
 const formatUser = (user) => ({
   id: user.id,
@@ -79,6 +80,13 @@ export const register = async (req, res, next) => {
       return res.status(400).json({
         success: false,
         message: "Password must be at least 12 characters and no more than 72 UTF-8 bytes.",
+      });
+    }
+
+    if (normalizedRole === "student" && !isCollegeStudentEmail(email)) {
+      return res.status(400).json({
+        success: false,
+        message: "Students must use the college email format name.yearbranchroll@rtu.ac.in (example: shahanaj.23cse454@rtu.ac.in).",
       });
     }
 
@@ -162,6 +170,15 @@ export const login = async (req, res, next) => {
     }
 
     const formattedEmail = email.toLowerCase().trim();
+    const requestedRoleValue =
+      typeof requestedRole === "string" ? requestedRole.trim().toLowerCase() : "";
+
+    if (requestedRoleValue === "student" && !isCollegeStudentEmail(formattedEmail)) {
+      return res.status(403).json({
+        success: false,
+        message: "Student login requires name.yearbranchroll@rtu.ac.in (example: shahanaj.23cse454@rtu.ac.in).",
+      });
+    }
 
     const { data: user, error } = await supabase
       .from("users")

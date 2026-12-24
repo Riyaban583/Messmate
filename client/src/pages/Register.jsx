@@ -3,7 +3,7 @@ import { useNavigate, Link, useSearchParams } from "react-router-dom";
 import { useAuth } from "../hooks/useAuth";
 import { useToast } from "../context/ToastContext";
 import GoogleSignInButton from "../components/GoogleSignInButton";
-import { isSchoolEmail } from "../utils/validateEmail";
+import { isSchoolEmail, isCollegeStudentEmail } from "../utils/validateEmail";
 import {
   UtensilsCrossed,
   Eye,
@@ -77,11 +77,18 @@ export default function Register() {
 
     const basicEmailValid = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email.trim());
     const requiresInstitutionalEmail = role === "student" || role === "admin";
-    if (!basicEmailValid || (requiresInstitutionalEmail && !isSchoolEmail(form.email))) {
+    const studentEmailValid = role === "student" ? isCollegeStudentEmail(form.email) : true;
+    if (
+      !basicEmailValid ||
+      (role === "admin" && !isSchoolEmail(form.email)) ||
+      (role === "student" && !studentEmailValid)
+    ) {
       setError(
-        requiresInstitutionalEmail
-          ? "Invalid email format. Only official institutional email addresses (e.g. student@hostel.edu, alex@iitb.ac.in) are permitted."
-          : "Please enter a valid email address (e.g. messstaff@gmail.com)."
+        role === "student"
+          ? "Use your college student email format: name.yearbranchroll@rtu.ac.in (example: shahanaj.23cse454@rtu.ac.in)."
+          : requiresInstitutionalEmail
+            ? "Invalid email format. Only official institutional email addresses are permitted."
+            : "Please enter a valid email address (e.g. messstaff@gmail.com)."
       );
       return;
     }
@@ -245,7 +252,7 @@ export default function Register() {
                   ? "admin@hostel.edu"
                   : role === "staff"
                     ? "messstaff@gmail.com"
-                    : "student@hostel.edu"
+                    : "shahanaj.23cse454@rtu.ac.in"
               }
             />
           </div>
