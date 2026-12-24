@@ -1,0 +1,5 @@
+
+User-agent: *
+Allow: /
+
+Sitemap: https://client-one-pi-80.vercel.app/sitemap.xml
