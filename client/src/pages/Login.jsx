@@ -9,7 +9,7 @@ import { UtensilsCrossed, Eye, EyeOff, ShieldCheck, UserCheck, HardHat, Loader2 
 const getRoleHome = (userRole) => {
   if (userRole === "admin") return "/admin";
   if (userRole === "staff") return "/staff";
-  return "/";
+  return "/dashboard";
 };
 
 export default function Login() {
