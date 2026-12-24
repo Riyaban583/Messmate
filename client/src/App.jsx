@@ -10,6 +10,7 @@ import WeeklyMenu from "./pages/WeeklyMenu";
 import Feedback from "./pages/Feedback";
 import Complaints from "./pages/Complaints";
 import Suggestions from "./pages/Suggestions";
+import Home from "./pages/Home";
 
 import AdminDashboard from "./admin/AdminDashboard";
 import ManageMenu from "./admin/ManageMenu";
