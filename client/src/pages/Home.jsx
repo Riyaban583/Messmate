@@ -106,9 +106,9 @@ export default function Home() {
             </div>
 
             <h1 className="text-4xl font-extrabold leading-tight tracking-tight text-[#1C1917] md:text-6xl">
-              Smarter Mess Management for{" "}
+              College Mess Management System for{" "}
               <span className="text-[#C24B27]">
-                College Hostels.
+                Smarter Hostel Operations.
               </span>
             </h1>
 
