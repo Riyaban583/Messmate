@@ -54,8 +54,8 @@ export default function App() {
       {user && <Navbar />}
 
       <Routes>
-        <Route path="/login" element={<main className="max-w-6xl mx-auto px-4 py-6"><Login /></main>} />
-        <Route path="/register" element={<main className="max-w-6xl mx-auto px-4 py-6"><Register /></main>} />
+        <Route path="/login" element={<main className="max-w-7xl mx-auto px-4 sm:px-6 py-6"><Login /></main>} />
+        <Route path="/register" element={<main className="max-w-7xl mx-auto px-4 sm:px-6 py-6"><Register /></main>} />
 
         {/* Staff portal routes (uses StaffLayout sidebar shell) */}
         <Route
@@ -77,7 +77,7 @@ export default function App() {
         <Route
           path="*"
           element={
-            <main className="max-w-6xl mx-auto px-4 py-6">
+            <main className="max-w-7xl mx-auto px-4 sm:px-6 py-6 sm:py-8">
               <Routes>
                 {/* Student routes */}
                 <Route path="/" element={<ProtectedRoute role="student"><Dashboard /></ProtectedRoute>} />

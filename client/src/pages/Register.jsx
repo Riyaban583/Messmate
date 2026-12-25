@@ -132,8 +132,33 @@ export default function Register() {
   };
 
   return (
-    <div className="min-h-[85vh] flex items-center justify-center px-4 py-8 animate-fade-in">
-      <div className="card w-full max-w-md space-y-6 shadow-xl border-border/80 bg-white/95">
+    <div className="min-h-[82vh] flex items-center justify-center py-4 sm:py-8 animate-fade-in">
+      <div className="w-full max-w-5xl grid lg:grid-cols-[0.85fr_1.15fr] overflow-hidden rounded-3xl border border-border/80 bg-white shadow-[0_24px_70px_-32px_rgba(28,27,25,0.35)]">
+        <aside className="hidden lg:flex relative flex-col justify-between p-9 bg-surface-dark text-white overflow-hidden">
+          <div className="absolute -left-16 -top-20 w-64 h-64 rounded-full bg-primary/25 blur-3xl" />
+          <div className="absolute -bottom-20 -right-16 w-72 h-72 rounded-full bg-secondary/25 blur-3xl" />
+          <div className="relative">
+            <div className="inline-flex w-11 h-11 rounded-2xl bg-white/10 border border-white/15 items-center justify-center">
+              <UtensilsCrossed size={21} />
+            </div>
+            <p className="mt-7 text-xs font-bold uppercase tracking-[0.22em] text-white/55">Join MessMate</p>
+            <h2 className="mt-3 max-w-sm text-3xl font-display font-bold leading-tight">
+              One portal for better dining experiences.
+            </h2>
+          </div>
+          <div className="relative space-y-3 text-sm text-white/75">
+            <div className="flex items-center gap-3 rounded-2xl border border-white/10 bg-white/5 px-4 py-3">
+              <UserCheck size={17} className="text-primary-200" />
+              <span>Choose the role that matches your campus access</span>
+            </div>
+            <div className="flex items-center gap-3 rounded-2xl border border-white/10 bg-white/5 px-4 py-3">
+              <ShieldCheck size={17} className="text-emerald-300" />
+              <span>Institutional accounts keep feedback accountable</span>
+            </div>
+          </div>
+        </aside>
+
+        <div className="card m-2 sm:m-3 w-full max-w-none space-y-5 border-0 shadow-none bg-white">
         <div className="text-center space-y-2">
           <div className="inline-flex w-12 h-12 rounded-2xl bg-gradient-to-br from-primary-500 to-primary-600 items-center justify-center text-white shadow-lg shadow-primary-500/30 mb-1">
             <UtensilsCrossed size={24} />
@@ -378,6 +403,7 @@ export default function Register() {
             Log in
           </Link>
         </p>
+      </div>
       </div>
     </div>
   );
