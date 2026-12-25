@@ -62,18 +62,8 @@ export default function App() {
       {user && <Navbar />}
 
       <Routes>
-        {/* Public homepage */}
-        <Route path="/" element={<Home />} />
-
-        {/* Authentication routes */}
-        <Route
-          path="/login"
-          element={
-            <main className="max-w-6xl mx-auto px-4 py-6">
-              <Login />
-            </main>
-          }
-        />
+        <Route path="/login" element={<main className="max-w-7xl mx-auto px-4 sm:px-6 py-6"><Login /></main>} />
+        <Route path="/register" element={<main className="max-w-7xl mx-auto px-4 sm:px-6 py-6"><Register /></main>} />
 
         <Route
           path="/register"
@@ -249,9 +239,28 @@ export default function App() {
         <Route
           path="*"
           element={
-            user
-              ? <Navigate to={getRoleHome(user.role)} replace />
-              : <Navigate to="/" replace />
+            <main className="max-w-7xl mx-auto px-4 sm:px-6 py-6 sm:py-8">
+              <Routes>
+                {/* Student routes */}
+                <Route path="/" element={<ProtectedRoute role="student"><Dashboard /></ProtectedRoute>} />
+                <Route path="/menu" element={<ProtectedRoute role="student"><Menu /></ProtectedRoute>} />
+                <Route path="/weekly-menu" element={<ProtectedRoute role="student"><WeeklyMenu /></ProtectedRoute>} />
+                <Route path="/feedback" element={<ProtectedRoute role="student"><Feedback /></ProtectedRoute>} />
+                <Route path="/complaints" element={<ProtectedRoute role="student"><Complaints /></ProtectedRoute>} />
+                <Route path="/suggestions" element={<ProtectedRoute role="student"><Suggestions /></ProtectedRoute>} />
+
+                {/* Admin routes */}
+                <Route path="/admin" element={<ProtectedRoute role="admin"><AdminDashboard /></ProtectedRoute>} />
+                <Route path="/admin/menu" element={<ProtectedRoute role="admin"><ManageMenu /></ProtectedRoute>} />
+                <Route path="/admin/complaints" element={<ProtectedRoute role="admin"><ManageComplaints /></ProtectedRoute>} />
+                <Route path="/admin/approvals" element={<ProtectedRoute role="admin"><PendingApprovals /></ProtectedRoute>} />
+                <Route path="/admin/staff" element={<ProtectedRoute role="admin"><ManageStaff /></ProtectedRoute>} />
+                <Route path="/admin/suggestions" element={<ProtectedRoute role="admin"><ManageSuggestions /></ProtectedRoute>} />
+                <Route path="/admin/analytics" element={<ProtectedRoute role="admin"><Analytics /></ProtectedRoute>} />
+
+                <Route path="*" element={<Navigate to={getRoleHome(user?.role)} replace />} />
+              </Routes>
+            </main>
           }
         />
       </Routes>

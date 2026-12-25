@@ -61,7 +61,7 @@ export default function Navbar() {
 
   return (
     <header className="sticky top-0 z-40 bg-white/90 backdrop-blur-md border-b border-border/80">
-      <div className="max-w-6xl mx-auto px-4 h-16 flex items-center justify-between gap-4">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
         <NavLink to={homeRoute} className="flex items-center gap-2.5 group shrink-0">
           <div className="w-9 h-9 rounded-xl bg-primary text-white flex items-center justify-center shadow-xs group-hover:bg-primary-hover transition-colors">
             <UtensilsCrossed size={18} />
@@ -145,7 +145,7 @@ export default function Navbar() {
       </div>
 
       {/* Mobile Navigation */}
-      <nav className="flex lg:hidden overflow-x-auto px-3 py-2 gap-1.5 border-t border-border/60 bg-white scrollbar-none">
+      <nav className="flex lg:hidden overflow-x-auto px-3 py-2 gap-1.5 border-t border-border/60 bg-white/95 backdrop-blur-md scrollbar-none">
         {links.map((link) => {
           const Icon = link.icon;
           return (
