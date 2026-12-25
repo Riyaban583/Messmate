@@ -19,10 +19,10 @@ export default function Analytics() {
         if (res?.data) {
           setAnalyticsData(res.data);
         } else {
-          setError("Unable to load analytics data.");
+          setError("Unable to load anlaysis and analytics data.");
         }
       } catch (err) {
-        setError(err?.message || "Failed to fetch analytics from server.");
+        setError(err?.message || "Failed to fetch anlaysis and  analytics from server.");
       } finally {
         setLoading(false);
       }
