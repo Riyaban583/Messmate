@@ -1,28 +1,39 @@
 import { useState, useEffect } from "react";
 import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianGrid, Cell } from "recharts";
-import { analyticsApi } from "../services/api";
-import { Star, Sparkles, AlertTriangle, TrendingUp, Download, AlertCircle, MessageSquare, CheckCircle2, Lightbulb } from "lucide-react";
+import { analyticsApi, feedbackApi } from "../services/api";
+import { Star, Sparkles, AlertTriangle, TrendingUp, Download, AlertCircle, MessageSquare, CheckCircle2, Lightbulb, Search, User, Clock } from "lucide-react";
 import KpiCard from "../components/KpiCard";
 import { KpiGridSkeleton, CardSkeleton } from "../components/LoadingSkeleton";
 import { useToast } from "../context/ToastContext";
+import { formatDate } from "../utils/formatDate";
 
 export default function Analytics() {
   const toast = useToast();
   const [analyticsData, setAnalyticsData] = useState(null);
+  const [feedbackReviews, setFeedbackReviews] = useState([]);
+  const [reviewSearch, setReviewSearch] = useState("");
+  const [mealFilter, setMealFilter] = useState("All");
+  const [ratingFilter, setRatingFilter] = useState("All");
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
   useEffect(() => {
     const fetchAnalytics = async () => {
       try {
-        const res = await analyticsApi.summary();
-        if (res?.data) {
-          setAnalyticsData(res.data);
+        const [summaryRes, fbRes] = await Promise.allSettled([
+          analyticsApi.summary(),
+          feedbackApi.adminList(),
+        ]);
+        if (summaryRes.status === "fulfilled" && summaryRes.value?.data) {
+          setAnalyticsData(summaryRes.value.data);
         } else {
-          setError("Unable to load anlaysis and analytics data.");
+          setError("Unable to load analytics data.");
+        }
+        if (fbRes.status === "fulfilled" && Array.isArray(fbRes.value?.data)) {
+          setFeedbackReviews(fbRes.value.data);
         }
       } catch (err) {
-        setError(err?.message || "Failed to fetch anlaysis and  analytics from server.");
+        setError(err?.message || "Failed to fetch analytics from server.");
       } finally {
         setLoading(false);
       }
@@ -276,6 +287,141 @@ export default function Analytics() {
                 </div>
               )}
             </div>
+          </div>
+
+          {/* Student Feedback & Written Reviews */}
+          <div className="card space-y-4 bg-white">
+            <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 border-b border-border/70 pb-3">
+              <div>
+                <h3 className="text-base font-bold font-display text-ink-primary flex items-center gap-2">
+                  <MessageSquare size={17} className="text-primary" />
+                  <span>Student Feedback &amp; Written Reviews</span>
+                </h3>
+                <p className="text-xs text-ink-muted">
+                  All dish ratings and written feedback submitted by hostel students ({feedbackReviews.length} total)
+                </p>
+              </div>
+
+              <div className="flex flex-wrap items-center gap-2">
+                <div className="relative">
+                  <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-ink-muted" />
+                  <input
+                    type="text"
+                    value={reviewSearch}
+                    onChange={(e) => setReviewSearch(e.target.value)}
+                    placeholder="Search dish, student, or review..."
+                    className="input-field pl-8 py-1.5 text-xs w-52"
+                  />
+                </div>
+
+                <select
+                  aria-label="Filter reviews by meal"
+                  value={mealFilter}
+                  onChange={(e) => setMealFilter(e.target.value)}
+                  className="input-field py-1.5 text-xs w-32"
+                >
+                  <option value="All">All Meals</option>
+                  <option value="breakfast">Breakfast</option>
+                  <option value="lunch">Lunch</option>
+                  <option value="snacks">Snacks</option>
+                  <option value="dinner">Dinner</option>
+                </select>
+
+                <select
+                  aria-label="Filter reviews by rating"
+                  value={ratingFilter}
+                  onChange={(e) => setRatingFilter(e.target.value)}
+                  className="input-field py-1.5 text-xs w-36"
+                >
+                  <option value="All">All Ratings</option>
+                  <option value="low">Low (1–2 ★)</option>
+                  <option value="mid">Average (3 ★)</option>
+                  <option value="high">Positive (4–5 ★)</option>
+                </select>
+              </div>
+            </div>
+
+            {(() => {
+              const filteredReviews = feedbackReviews.filter((fb) => {
+                if (mealFilter !== "All" && (fb.mealType || "").toLowerCase() !== mealFilter) {
+                  return false;
+                }
+                const score = Number(fb.rating || 0);
+                if (ratingFilter === "low" && score > 2) return false;
+                if (ratingFilter === "mid" && score !== 3) return false;
+                if (ratingFilter === "high" && score < 4) return false;
+                const q = reviewSearch.trim().toLowerCase();
+                if (q) {
+                  const hay = `${fb.foodName || ""} ${fb.userName || ""} ${fb.comment || ""} ${fb.mealType || ""}`.toLowerCase();
+                  if (!hay.includes(q)) return false;
+                }
+                return true;
+              });
+
+              if (filteredReviews.length === 0) {
+                return (
+                  <p className="text-xs text-ink-muted py-10 text-center">
+                    No student feedback reviews match the current filter.
+                  </p>
+                );
+              }
+
+              return (
+                <div className="grid md:grid-cols-2 gap-3">
+                  {filteredReviews.map((fb) => {
+                    const score = Number(fb.rating || 0);
+                    const badgeTone =
+                      score >= 4
+                        ? "bg-emerald-50 text-emerald-700 border-emerald-200"
+                        : score >= 3
+                          ? "bg-amber-50 text-amber-800 border-amber-200"
+                          : "bg-rose-50 text-rose-700 border-rose-200";
+                    return (
+                      <div
+                        key={fb.id}
+                        className="p-3.5 rounded-xl border border-border/70 bg-surface-page/50 space-y-2"
+                      >
+                        <div className="flex items-start justify-between gap-2">
+                          <div className="min-w-0">
+                            <p className="text-sm font-bold text-ink-primary truncate">
+                              {fb.foodName || "Dish Feedback"}
+                            </p>
+                            <div className="flex flex-wrap items-center gap-2 text-[11px] text-ink-muted mt-0.5">
+                              <span className="inline-flex items-center gap-1 font-medium text-ink-secondary">
+                                <User size={11} />
+                                {fb.userName || "Student"}
+                              </span>
+                              <span className="capitalize px-2 py-0.5 rounded-md bg-white border border-border/70 font-semibold">
+                                {fb.mealType || "General"}
+                              </span>
+                              <span className="inline-flex items-center gap-1">
+                                <Clock size={11} />
+                                {formatDate(fb.createdAt || fb.date)}
+                              </span>
+                            </div>
+                          </div>
+
+                          <span
+                            className={`inline-flex items-center gap-1 text-xs font-bold px-2.5 py-1 rounded-lg border shrink-0 ${badgeTone}`}
+                          >
+                            <Star size={12} className="fill-current" />
+                            {score}/5
+                          </span>
+                        </div>
+
+                        {fb.comment ? (
+                          <p className="text-xs text-ink-primary bg-white px-3 py-2 rounded-lg border border-border/60 leading-relaxed">
+                            &ldquo;{fb.comment}&rdquo;
+                          </p>
+                        ) : (
+                          <p className="text-[11px] text-ink-muted italic">Rating only (no written comment)</p>
+                        )}
+                      </div>
+                    );
+                  })}
+                </div>
+              );
+            })()}
           </div>
         </>
       )}

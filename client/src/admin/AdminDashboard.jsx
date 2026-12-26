@@ -2,6 +2,7 @@ import { useState, useEffect } from "react";
 import { Link } from "react-router-dom";
 import {
   Users,
+  MessageSquare,
   MessageSquareWarning,
   Star,
   ClipboardList,
@@ -20,11 +21,12 @@ import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianGri
 import KpiCard from "../components/KpiCard";
 import StatusBadge from "../components/StatusBadge";
 import { KpiGridSkeleton, CardSkeleton } from "../components/LoadingSkeleton";
-import { analyticsApi, complaintsApi } from "../services/api";
+import { analyticsApi, complaintsApi, feedbackApi } from "../services/api";
 import { formatDate } from "../utils/formatDate";
 
 export default function AdminDashboard() {
   const [summary, setSummary] = useState(null);
+  const [recentFeedbacks, setRecentFeedbacks] = useState([]);
   const [pendingApprovalsCount, setPendingApprovalsCount] = useState(0);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -32,9 +34,10 @@ export default function AdminDashboard() {
   useEffect(() => {
     const fetchSummary = async () => {
       try {
-        const [analyticsRes, approvalsRes] = await Promise.allSettled([
+        const [analyticsRes, approvalsRes, feedbackRes] = await Promise.allSettled([
           analyticsApi.summary(),
           complaintsApi.pendingApprovals(),
+          feedbackApi.adminList(),
         ]);
         if (analyticsRes.status === "fulfilled" && analyticsRes.value?.data) {
           setSummary(analyticsRes.value.data);
@@ -43,6 +46,9 @@ export default function AdminDashboard() {
         }
         if (approvalsRes.status === "fulfilled") {
           setPendingApprovalsCount(approvalsRes.value?.count ?? approvalsRes.value?.data?.length ?? 0);
+        }
+        if (feedbackRes.status === "fulfilled" && Array.isArray(feedbackRes.value?.data)) {
+          setRecentFeedbacks(feedbackRes.value.data);
         }
       } catch (err) {
         setError(err?.message || "Failed to fetch dashboard analytics from server.");
@@ -267,32 +273,83 @@ export default function AdminDashboard() {
             </div>
           </div>
 
-          {/* Recent Complaints List */}
-          <div className="card space-y-3.5 bg-white">
-            <div className="flex items-center justify-between border-b border-border/70 pb-2.5">
-              <h2 className="text-h3">Recent Student Complaints</h2>
-              <Link to="/admin/complaints" className="text-xs font-semibold text-primary hover:underline flex items-center gap-1">
-                <span>Manage All</span>
-                <ArrowRight size={13} />
-              </Link>
-            </div>
-            {recentComplaints.length === 0 ? (
-              <p className="text-xs text-ink-muted py-6 text-center">No complaints submitted yet.</p>
-            ) : (
-              <div className="divide-y divide-border/60">
-                {recentComplaints.map((c) => (
-                  <div key={c.id} className="py-2.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-                    <div className="min-w-0">
-                      <p className="text-xs sm:text-sm font-semibold text-ink-primary truncate">{c.title}</p>
-                      <p className="text-[11px] text-ink-muted">
-                        {c.studentName} • {c.category} • {c.priority} Priority • {formatDate(c.createdAt)}
-                      </p>
-                    </div>
-                    <StatusBadge status={c.status} />
-                  </div>
-                ))}
+          {/* Recent Student Complaints & Feedback Reviews */}
+          <div className="grid lg:grid-cols-2 gap-5">
+            <div className="card space-y-3.5 bg-white">
+              <div className="flex items-center justify-between border-b border-border/70 pb-2.5">
+                <h2 className="text-h3">Recent Student Complaints</h2>
+                <Link to="/admin/complaints" className="text-xs font-semibold text-primary hover:underline flex items-center gap-1">
+                  <span>Manage All</span>
+                  <ArrowRight size={13} />
+                </Link>
               </div>
-            )}
+              {recentComplaints.length === 0 ? (
+                <p className="text-xs text-ink-muted py-6 text-center">No complaints submitted yet.</p>
+              ) : (
+                <div className="divide-y divide-border/60">
+                  {recentComplaints.map((c) => (
+                    <div key={c.id} className="py-2.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                      <div className="min-w-0">
+                        <p className="text-xs sm:text-sm font-semibold text-ink-primary truncate">{c.title}</p>
+                        <p className="text-[11px] text-ink-muted">
+                          {c.studentName} • {c.category} • {c.priority} Priority • {formatDate(c.createdAt)}
+                        </p>
+                      </div>
+                      <StatusBadge status={c.status} />
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+
+            <div className="card space-y-3.5 bg-white">
+              <div className="flex items-center justify-between border-b border-border/70 pb-2.5">
+                <h2 className="text-h3 flex items-center gap-1.5">
+                  <MessageSquare size={16} className="text-primary" />
+                  <span>Recent Student Feedback &amp; Reviews</span>
+                </h2>
+                <Link to="/admin/analytics" className="text-xs font-semibold text-primary hover:underline flex items-center gap-1">
+                  <span>View All Reviews</span>
+                  <ArrowRight size={13} />
+                </Link>
+              </div>
+              {recentFeedbacks.length === 0 ? (
+                <p className="text-xs text-ink-muted py-6 text-center">No student feedback submitted yet.</p>
+              ) : (
+                <div className="divide-y divide-border/60">
+                  {recentFeedbacks.slice(0, 5).map((fb) => {
+                    const score = Number(fb.rating || 0);
+                    const tone =
+                      score >= 4
+                        ? "text-emerald-700 bg-emerald-50 border-emerald-200"
+                        : score >= 3
+                          ? "text-amber-800 bg-amber-50 border-amber-200"
+                          : "text-rose-700 bg-rose-50 border-rose-200";
+                    return (
+                      <div key={fb.id} className="py-2.5 space-y-1">
+                        <div className="flex items-center justify-between gap-2">
+                          <p className="text-xs sm:text-sm font-semibold text-ink-primary truncate">
+                            {fb.foodName || "Dish Feedback"}
+                          </p>
+                          <span className={`inline-flex items-center gap-1 text-[11px] font-bold px-2 py-0.5 rounded-md border shrink-0 ${tone}`}>
+                            <Star size={11} className="fill-current" />
+                            {score}/5
+                          </span>
+                        </div>
+                        <p className="text-[11px] text-ink-muted capitalize">
+                          {fb.userName || "Student"} • {fb.mealType || "General"} • {formatDate(fb.createdAt || fb.date)}
+                        </p>
+                        {fb.comment && (
+                          <p className="text-xs text-ink-secondary line-clamp-2">
+                            &ldquo;{fb.comment}&rdquo;
+                          </p>
+                        )}
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
           </div>
         </>
       )}
