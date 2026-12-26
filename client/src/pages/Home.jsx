@@ -295,6 +295,198 @@ export default function Home() {
         </div>
       </section>
 
+
+      {/* How MessMate Works */}
+      <section className="mx-auto max-w-6xl px-5 py-20">
+        <div className="mx-auto mb-12 max-w-3xl text-center">
+          <p className="font-bold uppercase tracking-wider text-[#C24B27]">
+            Simple Mess Management
+          </p>
+          <h2 className="mt-3 text-3xl font-extrabold text-[#1C1917] md:text-4xl">
+            How MessMate Works
+          </h2>
+          <p className="mt-4 leading-7 text-[#57534E]">
+            MessMate brings students, mess staff and administrators onto one
+            platform to make college hostel mess management more organized.
+          </p>
+        </div>
+
+        <div className="grid gap-6 md:grid-cols-3">
+          <div className="rounded-2xl border border-[#EAE5DC] bg-white p-7">
+            <span className="text-3xl font-extrabold text-[#C24B27]">01</span>
+            <h3 className="mt-4 text-xl font-bold text-[#1C1917]">
+              Students Access Mess Services
+            </h3>
+            <p className="mt-3 text-sm leading-7 text-[#57534E]">
+              Students can check daily and weekly digital mess menus, share
+              meal feedback, submit complaints and track their complaint status.
+              They can also attach photos or videos to explain an issue.
+            </p>
+          </div>
+
+          <div className="rounded-2xl border border-[#EAE5DC] bg-white p-7">
+            <span className="text-3xl font-extrabold text-[#C24B27]">02</span>
+            <h3 className="mt-4 text-xl font-bold text-[#1C1917]">
+              Mess Staff Handle Complaints
+            </h3>
+            <p className="mt-3 text-sm leading-7 text-[#57534E]">
+              Mess staff can view student complaints, manage mess-related
+              information and update complaint resolutions. Staff can also
+              upload photos to show the resolution.
+            </p>
+          </div>
+
+          <div className="rounded-2xl border border-[#EAE5DC] bg-white p-7">
+            <span className="text-3xl font-extrabold text-[#C24B27]">03</span>
+            <h3 className="mt-4 text-xl font-bold text-[#1C1917]">
+              Administrators Oversee Operations
+            </h3>
+            <p className="mt-3 text-sm leading-7 text-[#57534E]">
+              Administrators oversee mess activities, manage staff and review
+              student complaints to support better coordination across the
+              college mess system.
+            </p>
+          </div>
+        </div>
+      </section>
+
+      {/* Mess Management Features */}
+      <section className="bg-[#F4F1EA] px-5 py-20">
+        <div className="mx-auto max-w-6xl">
+          <div className="mx-auto mb-12 max-w-3xl text-center">
+            <p className="font-bold uppercase tracking-wider text-[#C24B27]">
+              Digital Campus Solutions
+            </p>
+            <h2 className="mt-3 text-3xl font-extrabold text-[#1C1917] md:text-4xl">
+              A Smarter College Mess Management System
+            </h2>
+            <p className="mt-4 leading-7 text-[#57534E]">
+              Manage everyday hostel mess communication through digital menus,
+              student feedback and a structured complaint resolution process.
+            </p>
+          </div>
+
+          <div className="grid gap-8 md:grid-cols-2">
+            <div className="rounded-2xl bg-white p-7">
+              <h3 className="text-xl font-bold text-[#1C1917]">
+                Digital Hostel Mess Menu
+              </h3>
+              <p className="mt-3 leading-7 text-[#57534E]">
+                Students can access daily and weekly hostel mess menus online.
+                A digital mess menu makes meal information easier to find and
+                helps students stay informed about planned meals.
+              </p>
+            </div>
+
+            <div className="rounded-2xl bg-white p-7">
+              <h3 className="text-xl font-bold text-[#1C1917]">
+                Student Complaint Management
+              </h3>
+              <p className="mt-3 leading-7 text-[#57534E]">
+                Students can report mess-related problems and follow their
+                complaint status. Photo and video attachments help communicate
+                issues more clearly to the mess staff.
+              </p>
+            </div>
+
+            <div className="rounded-2xl bg-white p-7">
+              <h3 className="text-xl font-bold text-[#1C1917]">
+                Feedback and Meal Ratings
+              </h3>
+              <p className="mt-3 leading-7 text-[#57534E]">
+                Students can share meal ratings, feedback and suggestions.
+                This gives the mess team useful input about the hostel dining
+                experience.
+              </p>
+            </div>
+
+            <div className="rounded-2xl bg-white p-7">
+              <h3 className="text-xl font-bold text-[#1C1917]">
+                Staff and Admin Coordination
+              </h3>
+              <p className="mt-3 leading-7 text-[#57534E]">
+                Mess staff can respond to complaints with resolution updates,
+                while administrators oversee staff activities and complaint
+                management through the platform.
+              </p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* Frequently Asked Questions */}
+      <section className="mx-auto max-w-4xl px-5 py-20">
+        <div className="mb-10 text-center">
+          <p className="font-bold uppercase tracking-wider text-[#C24B27]">
+            FAQs
+          </p>
+          <h2 className="mt-3 text-3xl font-extrabold text-[#1C1917] md:text-4xl">
+            Frequently Asked Questions
+          </h2>
+          <p className="mt-4 leading-7 text-[#57534E]">
+            Learn more about MessMate and how it supports college hostel mess
+            operations.
+          </p>
+        </div>
+
+        <div className="space-y-4">
+          <details className="rounded-xl border border-[#EAE5DC] bg-white p-5">
+            <summary className="cursor-pointer font-bold text-[#1C1917]">
+              What is a college mess management system?
+            </summary>
+            <p className="mt-3 leading-7 text-[#57534E]">
+              A college mess management system helps organize mess-related
+              activities such as menu information, student feedback and
+              complaint handling. MessMate provides a digital platform for
+              students, mess staff and administrators.
+            </p>
+          </details>
+
+          <details className="rounded-xl border border-[#EAE5DC] bg-white p-5">
+            <summary className="cursor-pointer font-bold text-[#1C1917]">
+              What can students do using MessMate?
+            </summary>
+            <p className="mt-3 leading-7 text-[#57534E]">
+              Students can view digital mess menus, submit mess-related
+              complaints, attach photos or videos, track complaint status,
+              rate meals and share suggestions.
+            </p>
+          </details>
+
+          <details className="rounded-xl border border-[#EAE5DC] bg-white p-5">
+            <summary className="cursor-pointer font-bold text-[#1C1917]">
+              How does MessMate help mess staff?
+            </summary>
+            <p className="mt-3 leading-7 text-[#57534E]">
+              Mess staff can view student complaints, manage mess-related
+              information and share resolution updates, including photos
+              showing the resolution.
+            </p>
+          </details>
+
+          <details className="rounded-xl border border-[#EAE5DC] bg-white p-5">
+            <summary className="cursor-pointer font-bold text-[#1C1917]">
+              Can administrators oversee mess activities?
+            </summary>
+            <p className="mt-3 leading-7 text-[#57534E]">
+              Yes. MessMate provides administrators with tools to oversee
+              mess activities, manage staff and review student complaints.
+            </p>
+          </details>
+
+          <details className="rounded-xl border border-[#EAE5DC] bg-white p-5">
+            <summary className="cursor-pointer font-bold text-[#1C1917]">
+              Is MessMate designed for college hostels?
+            </summary>
+            <p className="mt-3 leading-7 text-[#57534E]">
+              Yes. MessMate is designed for college hostel mess operations,
+              connecting students, mess staff and administrators through
+              digital mess menus, feedback and complaint management.
+            </p>
+          </details>
+        </div>
+      </section>
+
       {/* CTA */}
       <section className="px-5 py-20">
         <div className="mx-auto max-w-5xl rounded-3xl bg-[#C24B27] px-7 py-14 text-center text-white md:px-16">
