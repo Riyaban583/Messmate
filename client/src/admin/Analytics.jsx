@@ -309,7 +309,7 @@ export default function Analytics() {
                     type="text"
                     value={reviewSearch}
                     onChange={(e) => setReviewSearch(e.target.value)}
-                    placeholder="Search dish, student, or review..."
+                    placeholder="Search dish, meal, or review..."
                     className="input-field pl-8 py-1.5 text-xs w-52"
                   />
                 </div>
@@ -352,7 +352,7 @@ export default function Analytics() {
                 if (ratingFilter === "high" && score < 4) return false;
                 const q = reviewSearch.trim().toLowerCase();
                 if (q) {
-                  const hay = `${fb.foodName || ""} ${fb.userName || ""} ${fb.comment || ""} ${fb.mealType || ""}`.toLowerCase();
+                  const hay = `${fb.foodName || ""} ${fb.comment || ""} ${fb.mealType || ""}`.toLowerCase();
                   if (!hay.includes(q)) return false;
                 }
                 return true;
@@ -389,7 +389,7 @@ export default function Analytics() {
                             <div className="flex flex-wrap items-center gap-2 text-[11px] text-ink-muted mt-0.5">
                               <span className="inline-flex items-center gap-1 font-medium text-ink-secondary">
                                 <User size={11} />
-                                {fb.userName || "Student"}
+                                Anonymous Student
                               </span>
                               <span className="capitalize px-2 py-0.5 rounded-md bg-white border border-border/70 font-semibold">
                                 {fb.mealType || "General"}

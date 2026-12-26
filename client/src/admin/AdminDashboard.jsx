@@ -337,7 +337,7 @@ export default function AdminDashboard() {
                           </span>
                         </div>
                         <p className="text-[11px] text-ink-muted capitalize">
-                          {fb.userName || "Student"} • {fb.mealType || "General"} • {formatDate(fb.createdAt || fb.date)}
+                          Anonymous Student • {fb.mealType || "General"} • {formatDate(fb.createdAt || fb.date)}
                         </p>
                         {fb.comment && (
                           <p className="text-xs text-ink-secondary line-clamp-2">

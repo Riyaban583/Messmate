@@ -13,6 +13,17 @@ const mapFeedbackFromSupabase = (f) => ({
   createdAt: f.created_at,
 });
 
+const mapAnonymousFeedback = (f) => ({
+  id: f.id,
+  foodName: f.food_name,
+  dishName: f.food_name,
+  mealType: f.meal_type,
+  rating: f.rating,
+  comment: f.comment,
+  date: f.date,
+  createdAt: f.created_at,
+});
+
 export const submitFeedback = async (req, res) => {
   try {
     const { foodName, mealType, rating, comment } = req.body;
@@ -129,7 +140,7 @@ export const getAdminFeedback = async (req, res) => {
     return res.status(500).json({ success: false, message: error.message });
   }
 
-  const formatted = (data || []).map(mapFeedbackFromSupabase);
+  const formatted = (data || []).map(mapAnonymousFeedback);
   return res.status(200).json({
     success: true,
     count: formatted.length,

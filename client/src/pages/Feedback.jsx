@@ -38,6 +38,7 @@ export default function Feedback() {
   const [activeTab, setActiveTab] = useState("today");
   const [weeklyMenu, setWeeklyMenu] = useState([]);
   const [feedbacks, setFeedbacks] = useState([]);
+  const [myFeedbacksList, setMyFeedbacksList] = useState([]);
   const [loading, setLoading] = useState(true);
 
   // Rating modal states
@@ -56,13 +57,18 @@ export default function Feedback() {
   useEffect(() => {
     const fetchData = async () => {
       try {
-        const [fbRes, menuRes] = await Promise.allSettled([
+        const [fbRes, myFbRes, menuRes] = await Promise.allSettled([
           feedbackApi.list(),
+          feedbackApi.mine(),
           menuApi.list(),
         ]);
 
         if (fbRes.status === "fulfilled" && fbRes.value?.data) {
           setFeedbacks(fbRes.value.data);
+        }
+
+        if (myFbRes.status === "fulfilled" && myFbRes.value?.data) {
+          setMyFeedbacksList(myFbRes.value.data);
         }
 
         if (menuRes.status === "fulfilled" && menuRes.value?.data) {
@@ -114,6 +120,7 @@ export default function Feedback() {
       const res = await feedbackApi.submit(payload);
       if (res?.data) {
         setFeedbacks((prev) => [res.data, ...prev]);
+        setMyFeedbacksList((prev) => [res.data, ...prev]);
       }
       toast.success(res?.message || `Feedback for ${selectedDish.name} saved!`);
       setSubmittedDishIds((prev) => [...prev, selectedDish.id]);
@@ -139,6 +146,7 @@ export default function Feedback() {
       });
       if (res?.data) {
         setFeedbacks((prev) => [res.data, ...prev]);
+        setMyFeedbacksList((prev) => [res.data, ...prev]);
       }
       toast.success(res?.message || `Overall ${selectedMealType} review submitted!`);
       setMealSubmitted(true);
@@ -451,7 +459,7 @@ export default function Feedback() {
                   <div className="flex items-start justify-between gap-3">
                     <div>
                       <div className="flex items-center gap-2">
-                        <span className="font-bold text-ink-primary text-sm">{fb.userName}</span>
+                        <span className="font-bold text-ink-primary text-sm">{fb.userName || "Anonymous Student"}</span>
                         <span className="text-[10px] font-semibold text-ink-muted bg-surface-muted px-2 py-0.5 rounded-md border border-border/60">
                           {fb.userRole || "Student"}
                         </span>
@@ -497,9 +505,7 @@ export default function Feedback() {
 
       {/* TAB 4: MY HISTORY */}
       {activeTab === "history" && (() => {
-        const myFeedbacks = feedbacks.filter((f) =>
-          user?.id && f.userId ? f.userId === user.id : f.userName === user?.name
-        );
+        const myFeedbacks = myFeedbacksList;
         return (
           <div className="space-y-4">
             <h2 className="text-lg font-bold font-display text-ink-primary">My Submitted Feedback</h2>
