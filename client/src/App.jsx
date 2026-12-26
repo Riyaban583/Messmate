@@ -1,4 +1,6 @@
 
+import { useEffect } from "react";
+import { useLocation } from "react-router-dom";
 import { Routes, Route, Navigate } from "react-router-dom";
 import { useAuth } from "./hooks/useAuth";
 
@@ -36,6 +38,37 @@ const getRoleHome = (role) => {
 
 function ProtectedRoute({ children, role }) {
   const { user, loading } = useAuth();
+
+  const { pathname } = useLocation();
+
+  useEffect(() => {
+    let robotsTag = document.querySelector('meta[name="robots"]');
+
+    if (!robotsTag) {
+      robotsTag = document.createElement("meta");
+      robotsTag.name = "robots";
+      document.head.appendChild(robotsTag);
+    }
+
+    const privateRoutes = [
+      "/login",
+      "/register",
+      "/dashboard",
+      "/menu",
+      "/weekly-menu",
+      "/feedback",
+      "/complaints",
+      "/suggestions",
+      "/staff",
+      "/admin",
+    ];
+
+    const isPrivateRoute = privateRoutes.some(
+      (route) => pathname === route || pathname.startsWith(`${route}/`)
+    );
+
+    robotsTag.content = isPrivateRoute ? "noindex, nofollow" : "index, follow";
+  }, [pathname]);
 
   if (loading) {
     return (
