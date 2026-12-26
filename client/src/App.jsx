@@ -1,7 +1,6 @@
 
 import { useEffect } from "react";
-import { useLocation } from "react-router-dom";
-import { Routes, Route, Navigate } from "react-router-dom";
+import { Routes, Route, Navigate, useLocation } from "react-router-dom";
 import { useAuth } from "./hooks/useAuth";
 
 import Navbar from "./components/Navbar";
@@ -39,8 +38,28 @@ const getRoleHome = (role) => {
 function ProtectedRoute({ children, role }) {
   const { user, loading } = useAuth();
 
+  if (loading) {
+    return (
+      <div className="min-h-[60vh] flex items-center justify-center">
+        <div className="w-8 h-8 border-2 border-primary border-t-transparent rounded-full animate-spin" />
+      </div>
+    );
+  }
+
+  if (!user) return <Navigate to="/login" replace />;
+
+  if (role && user.role !== role) {
+    return <Navigate to={getRoleHome(user.role)} replace />;
+  }
+
+  return children;
+}
+
+export default function App() {
+  const { user } = useAuth();
   const { pathname } = useLocation();
 
+  // SEO: Prevent private pages from appearing in Google search
   useEffect(() => {
     let robotsTag = document.querySelector('meta[name="robots"]');
 
@@ -64,31 +83,14 @@ function ProtectedRoute({ children, role }) {
     ];
 
     const isPrivateRoute = privateRoutes.some(
-      (route) => pathname === route || pathname.startsWith(`${route}/`)
+      (route) =>
+        pathname === route || pathname.startsWith(`${route}/`)
     );
 
-    robotsTag.content = isPrivateRoute ? "noindex, nofollow" : "index, follow";
+    robotsTag.content = isPrivateRoute
+      ? "noindex, nofollow"
+      : "index, follow";
   }, [pathname]);
-
-  if (loading) {
-    return (
-      <div className="min-h-[60vh] flex items-center justify-center">
-        <div className="w-8 h-8 border-2 border-primary border-t-transparent rounded-full animate-spin" />
-      </div>
-    );
-  }
-
-  if (!user) return <Navigate to="/login" replace />;
-
-  if (role && user.role !== role) {
-    return <Navigate to={getRoleHome(user.role)} replace />;
-  }
-
-  return children;
-}
-
-export default function App() {
-  const { user } = useAuth();
 
   return (
     <div className="min-h-screen bg-surface-page font-sans text-ink-primary">
@@ -96,13 +98,20 @@ export default function App() {
 
       <Routes>
         <Route path="/" element={<Home />} />
-        <Route path="/login" element={<main className="max-w-7xl mx-auto px-4 sm:px-6 py-6"><Login /></main>} />
-        <Route path="/register" element={<main className="max-w-7xl mx-auto px-4 sm:px-6 py-6"><Register /></main>} />
+
+        <Route
+          path="/login"
+          element={
+            <main className="max-w-7xl mx-auto px-4 sm:px-6 py-6">
+              <Login />
+            </main>
+          }
+        />
 
         <Route
           path="/register"
           element={
-            <main className="max-w-6xl mx-auto px-4 py-6">
+            <main className="max-w-7xl mx-auto px-4 sm:px-6 py-6">
               <Register />
             </main>
           }
@@ -273,28 +282,7 @@ export default function App() {
         <Route
           path="*"
           element={
-            <main className="max-w-7xl mx-auto px-4 sm:px-6 py-6 sm:py-8">
-              <Routes>
-                {/* Student routes */}
-                <Route path="/" element={<ProtectedRoute role="student"><Dashboard /></ProtectedRoute>} />
-                <Route path="/menu" element={<ProtectedRoute role="student"><Menu /></ProtectedRoute>} />
-                <Route path="/weekly-menu" element={<ProtectedRoute role="student"><WeeklyMenu /></ProtectedRoute>} />
-                <Route path="/feedback" element={<ProtectedRoute role="student"><Feedback /></ProtectedRoute>} />
-                <Route path="/complaints" element={<ProtectedRoute role="student"><Complaints /></ProtectedRoute>} />
-                <Route path="/suggestions" element={<ProtectedRoute role="student"><Suggestions /></ProtectedRoute>} />
-
-                {/* Admin routes */}
-                <Route path="/admin" element={<ProtectedRoute role="admin"><AdminDashboard /></ProtectedRoute>} />
-                <Route path="/admin/menu" element={<ProtectedRoute role="admin"><ManageMenu /></ProtectedRoute>} />
-                <Route path="/admin/complaints" element={<ProtectedRoute role="admin"><ManageComplaints /></ProtectedRoute>} />
-                <Route path="/admin/approvals" element={<ProtectedRoute role="admin"><PendingApprovals /></ProtectedRoute>} />
-                <Route path="/admin/staff" element={<ProtectedRoute role="admin"><ManageStaff /></ProtectedRoute>} />
-                <Route path="/admin/suggestions" element={<ProtectedRoute role="admin"><ManageSuggestions /></ProtectedRoute>} />
-                <Route path="/admin/analytics" element={<ProtectedRoute role="admin"><Analytics /></ProtectedRoute>} />
-
-                <Route path="*" element={<Navigate to={getRoleHome(user?.role)} replace />} />
-              </Routes>
-            </main>
+            <Navigate to={getRoleHome(user?.role)} replace />
           }
         />
       </Routes>
